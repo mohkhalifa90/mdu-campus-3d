@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint } from './campus.js';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry } from './campus.js';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -59,7 +59,7 @@ const MAT = {
   hover: new THREE.MeshStandardMaterial({ color: '#F25A0C', roughness: 0.6, emissive: '#5a1d00' }),
 };
 const flat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1, side: THREE.DoubleSide });
-const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#7fb9e6', 0.05] };
+const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#5f7c88', 0.05] };
 const ROAD = {
   secondary: ['#6b7079', 0.08], primary: ['#6b7079', 0.08], tertiary: ['#737882', 0.08], residential: ['#80858d', 0.08],
   unclassified: ['#80858d', 0.08], service: ['#8d9198', 0.075], living_street: ['#8d9198', 0.075],
@@ -136,14 +136,11 @@ async function build() {
     g.rotateX(-Math.PI / 2);
     walls.push(b.pts);
     if (b.campus) {
-      const P = g.attributes.position, cols = new Float32Array(P.count * 3), cc = new THREE.Color();
-      for (let i = 0; i < P.count; i++) { cc.set(wallColor(b, P.getX(i), P.getZ(i)) || '#f2efe8'); cc.toArray(cols, i * 3); }
-      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      const m = new THREE.Mesh(g, [MAT.campusRoof, MAT.campusWall]);
+      const cg = campusGeometry(b, inPoly);
+      const mg = mergeGeometries(cg.geos, true); cg.mats[0] = MAT.campusRoof;
+      const m = new THREE.Mesh(mg, cg.mats); b._mats = cg.mats;
       m.castShadow = m.receiveShadow = true; m.userData = b; scene.add(m); pickables.push(m);
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: '#F25A0C', transparent: true, opacity: 0.55 }));
-      scene.add(edges);
-      g.computeBoundingBox(); box.union(g.boundingBox);
+            g.computeBoundingBox(); box.union(g.boundingBox);
       const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
       // put the label over the footprint's area-weighted centre, just above the roof
       const cen = centroid(b.pts);
@@ -365,8 +362,8 @@ canvas.addEventListener('pointermove', e => {
   const hit = ray.intersectObjects(pickables.filter(p => !p.userData.generic))[0];
   const m = hit && hit.object;
   if (m !== hovered) {
-    if (hovered) hovered.material = [MAT.campusRoof, MAT.campusWall];
-    hovered = m || null; if (hovered) hovered.material = [MAT.hover, MAT.campusWall];
+    if (hovered) hovered.material = hovered.userData._mats;
+    hovered = m || null; if (hovered) hovered.material = [MAT.hover, ...hovered.userData._mats.slice(1)];
     canvas.style.cursor = hovered ? 'pointer' : '';
   }
 });
