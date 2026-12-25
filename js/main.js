@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { wallColor, isHouse, gableRoof, addCampus } from './campus.js';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint } from './campus.js';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -50,7 +50,7 @@ function windowTexture(base, frame, glass, cols = 1, rows = 1) {
   return t;
 }
 const MAT = {
-  campusWall: new THREE.MeshStandardMaterial({ map: windowTexture('#ffffff', '#c8a46a', ['#ffd79a', '#c98a3c']), vertexColors: true, roughness: 0.75, emissive: '#3a2408', emissiveIntensity: 0.25 }),
+  campusWall: new THREE.MeshStandardMaterial({ map: windowTexture('#ffffff', '#e0a64a', ['#ffe6b4', '#e2a85a']), vertexColors: true, roughness: 0.75, emissive: '#3a2408', emissiveIntensity: 0.25 }),
   campusRoof: new THREE.MeshStandardMaterial({ color: '#4a5056', roughness: 0.9 }),
   houseWall: new THREE.MeshStandardMaterial({ map: windowTexture('#e9cf7e', '#f7f2e6', ['#8aa0ae', '#55697a']), roughness: 0.85 }),
   houseRoof: new THREE.MeshStandardMaterial({ color: '#a8432f', roughness: 0.9 }),
@@ -63,7 +63,7 @@ const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c
 const ROAD = {
   secondary: ['#6b7079', 0.08], primary: ['#6b7079', 0.08], tertiary: ['#737882', 0.08], residential: ['#80858d', 0.08],
   unclassified: ['#80858d', 0.08], service: ['#8d9198', 0.075], living_street: ['#8d9198', 0.075],
-  cycleway: ['#b9746a', 0.09], footway: ['#d8d2c8', 0.085], path: ['#cfc6b6', 0.085], pedestrian: ['#d8d2c8', 0.085], steps: ['#bdb5a8', 0.085],
+  cycleway: ['#b9746a', 0.09], footway: ['#d8d2c8', 0.085], path: ['#cfc6b6', 0.085], pedestrian: ['#d8d2c8', 0.085], steps: ['#bdb5a8', 0.085], plaza: ['#bba595', 0.085],
 };
 
 // ---------- helpers ----------
@@ -120,13 +120,17 @@ async function build() {
 
   // roads and paths, one mesh per kind
   const byRoad = {};
+  // the street through the campus square is paved stone, not asphalt
+  for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) r.t = 'plaza';
   for (const r of DATA.roads) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
   for (const k in byRoad) { const m = new THREE.Mesh(mergeGeometries(byRoad[k]), flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m); }
 
   // buildings: campus ones stay separate (to pick and label), the rest merge into one mesh
   const others = [], houseWalls = [], houseRoofs = [];
   const box = new THREE.Box3();
+  walls.push(libFootprint());
   for (const b of DATA.buildings) {
+    if (b.id === '95150996') b.pts = trimU(b.pts);
     const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: b.h, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
     walls.push(b.pts);
