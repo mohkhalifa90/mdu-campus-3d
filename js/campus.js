@@ -613,8 +613,37 @@ function rFrontPlanting(scene, R, inPoly) {
   }
 }
 
+// the walk from the bus stop along the library's street side: a lawn with a sandy path,
+// a row of cherry trees (in bloom, as in spring photos) and the grey vent drums by T
+function libraryWalk(scene) {
+  const flatQ = (u0, u1, v0, v1, y, m) => {
+    const P = [libW(u0, v0), libW(u1, v0), libW(u1, v1), libW(u0, v1)];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+    const ms = new THREE.Mesh(g, m); ms.receiveShadow = true; scene.add(ms);
+  };
+  flatQ(-26, LIB.u0 - 0.3, -46, LIB.v1 + 3, 0.05, mat('#7fae55', { roughness: 1 }));              // lawn
+  flatQ(-21.5, -19, -46, LIB.v1 + 3, 0.055, mat('#c9b48f', { roughness: 1 }));                  // sandy path
+  flatQ(LIB.u0 - 2.2, LIB.u0 - 0.3, -46, LIB.v1 + 1, 0.056, mat('#c7c8c4', { roughness: 0.9 }));  // pale paving along the plinth
+  const bark = mat('#4a3b33', { roughness: 1 }), pinks = ['#f4b6cc', '#eea3bf', '#f7c4d6', '#e897b6'];
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let v = -40; v <= LIB.v1; v += 6.5) {
+    const [x, z] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.6, 7), bark); tr.position.y = 1.3; g.add(tr);
+    for (let k = 0; k < 4; k++) { const a = k * 1.6 + r(), br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 2.2, 5), bark); br.position.set(Math.cos(a) * 0.6, 3, Math.sin(a) * 0.6); br.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); g.add(br); }
+    for (let k = 0; k < 7; k++) {
+      const a = r() * 6.28, d = 0.6 + r() * 1.8, rad = 1.1 + r() * 0.8;
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), mat(pinks[(r() * 4) | 0], { roughness: 0.9, flatShading: true }));
+      c.position.set(Math.cos(a) * d, 3.6 + r() * 1.4, Math.sin(a) * d); c.scale.y = 0.75; g.add(c);
+    }
+    g.position.set(x, 0, z); g.rotation.y = r() * 6.28; scene.add(shade(g));
+  }
+  // the grey vent drums standing on the lawn in front of T
+  for (const v of [-20, -25]) { const [x, z] = libW(-24.6, v); const d = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); d.position.set(x, 1.8, z); d.castShadow = true; scene.add(d);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(x, 3.7, z); scene.add(cap); }
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
