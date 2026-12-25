@@ -165,10 +165,10 @@ function bridge(scene) {
   // the wordmark stands on the roof near the R end, on a low rail, readable from both sides
   const tex = signTexture();
   for (const side of [1, -1]) {
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.5), glow(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.FrontSide }), 0.35, 1.3));
-    sg.position.set(side * 0.04, y0 + GH + 2.1, L / 2 - 6); sg.rotation.y = side * Math.PI / 2; g.add(sg);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), glow(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.FrontSide }), 0.35, 1.3));
+    sg.position.set(side * 0.04, y0 + GH + 2.45, 0); sg.rotation.y = side * Math.PI / 2; g.add(sg);
   }
-  box(0.08, 0.08, 6.6, frame, 0, y0 + GH + 0.45, L / 2 - 6, g); for (const dz of [-2.8, 0, 2.8]) box(0.06, 0.6, 0.06, frame, 0, y0 + GH + 0.4, L / 2 - 6 + dz, g);
+  box(0.08, 0.08, 7.8, frame, 0, y0 + GH + 0.45, 0, g); for (const dz of [-3.4, 0, 3.4]) box(0.06, 0.6, 0.06, frame, 0, y0 + GH + 0.4, dz, g);
   g.position.set(start[0] + d[0] * L / 2, 0, start[1] + d[1] * L / 2); g.rotation.y = Math.atan2(d[0], d[1]);
   scene.add(shade(g));
 }
@@ -176,19 +176,24 @@ function bridge(scene) {
 // the Hus T/U entrance: a two-storey glass lobby at the end of the walk between the library and white U,
 // a timber portal with a dark fascia, a glass stair tower, the way-finding totem and heather planters
 function totemTexture(lines) {
-  const W = 360, Hh = 940, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
-  x.fillStyle = '#2e3838'; x.fillRect(0, 0, W, Hh);
-  x.drawImage(logoCanvas(W, 270, '#ffffff', '#e8622c', true), 0, 0);
-  x.fillStyle = '#fff'; x.font = '700 46px Arial, sans-serif'; x.fillText(lines[0], 28, 350);
-  x.font = '32px Arial, sans-serif';
-  lines.slice(1).forEach((l, i) => { const y = 430 + i * 72; let f = 32; x.font = `${f}px Arial, sans-serif`; while (x.measureText(l).width > W - 56 && f > 18) x.font = `${--f}px Arial, sans-serif`; x.fillText(l, 28, y); x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(28, y + 22, W - 56, 2); x.fillStyle = '#fff'; });
+  // as on site: white head with the orange wordmark, dark green-grey body, the house name big, then the services
+  const W = 420, Hh = 1000, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+  x.fillStyle = '#2b4641'; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, 300); x.drawImage(logoCanvas(W, 290, null, '#e8622c', true), 0, 8);
+  x.fillStyle = '#fff'; x.font = '700 64px Arial, sans-serif'; x.fillText(lines[0], 34, 400);
+  lines.slice(1).forEach((l, i) => {
+    const y = 490 + i * 84; let f = 38; x.font = `600 ${f}px Arial, sans-serif`;
+    while (x.measureText(l).width > W - 70 && f > 20) x.font = `600 ${--f}px Arial, sans-serif`;
+    x.fillStyle = '#fff'; x.fillText(l, 34, y); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(34, y + 26, W - 68, 2);
+  });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export function totem(parent, lines, x, z, ry = 0) {
-  const tx = totemTexture(lines), side = mat('#2e3838');
+  const tx = totemTexture(lines), side = mat('#2b4641');
   const face = () => glow(mat('#fff', { map: tx, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: 0.12, roughness: 0.6 }), 0.12, 0.7);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.38), [side, side, mat('#fff'), side, face(), face()]);
-  m.position.set(x, 1.7, z); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.25, 3.0, 0.3), [side, side, mat('#fff'), side, face(), face()]);
+  m.position.set(x, 1.5, z);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.4), mat('#8b9094', { metalness: 0.5 })); foot.position.set(x, 0.06, z); foot.rotation.y = ry; parent.add(foot); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m;
 }
 function planter(parent, x, z) {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.55, 16), mat('#9a9c98')); bowl.position.set(x, 0.28, z); parent.add(bowl);
@@ -419,8 +424,81 @@ function furniture(scene) {
   for (const [x, z] of [[-30, 8], [-20, 33], [-16, 47], [-24, -37]]) bin(scene, x, z);
 }
 
+// the big white campus-map sign where you walk in from Vasagatan, past the crossing, beside the library
+function mapSign(scene, DATA) {
+  const W = 1200, Hh = 900, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+  x.fillStyle = '#f7f7f5'; x.fillRect(0, 0, W, Hh);
+  x.drawImage(logoCanvas(380, 190, null, '#d9442f', true), W - 400, 10);
+  x.fillStyle = '#eceeee'; x.fillRect(30, 220, W - 60, 600);
+  // the directory on the left
+  x.fillStyle = '#444'; x.font = '600 22px Arial'; x.fillText('Hus / Building', 60, 270);
+  x.font = '18px Arial';
+  ['Hus R', 'Hus T', 'Hus U', 'Universitetsbiblioteket', 'Studentcentrum', 'Studenttorget', 'Restaurang', 'Cafeteria', 'Omega', 'Kårhuset', 'Parkering', 'Busshållplats'].forEach((t, i) => { x.fillText(t, 60, 310 + i * 38); x.fillRect(330, 304 + i * 38, 40, 2); });
+  // the map: campus buildings in red, the rest grey, campus ground pale
+  const box = [-140, -200, 150, 180], mx = 460, my = 240, mw = W - mx - 60, mh = 560;
+  const P = ([px, pz]) => [mx + (px - box[0]) / (box[2] - box[0]) * mw, my + (pz - box[1]) / (box[3] - box[1]) * mh];
+  const poly = (pts, fill) => { x.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fillStyle = fill; x.fill(); };
+  x.save(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
+  x.fillStyle = '#c9cfd2'; x.fillRect(mx, my, mw, mh);
+  for (const a of DATA.areas) if (a.k === 'campus') poly(a.pts, '#e4e7e8'); else if (a.k === 'park' || a.k === 'pitch') poly(a.pts, '#cfe0a8');
+  x.strokeStyle = '#ffffff'; x.lineCap = 'round';
+  for (const r of DATA.roads) { x.lineWidth = Math.max(3, r.w * 1.2); x.beginPath(); r.pts.forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); }
+  for (const b of DATA.buildings) poly(b.pts, b.campus ? '#d9442f' : '#a9b1b5');
+  x.restore();
+  x.fillStyle = '#d9442f'; x.beginPath(); const [hx, hy] = P([-39, 4]); x.arc(hx, hy, 10, 0, 7); x.fill(); x.font = '700 18px Arial'; x.fillText('Du är här', hx + 14, hy + 6);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const g = new THREE.Group(), white = mat('#f4f4f2'), face = glow(mat('#ffffff', { map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.05 }), 0.05, 0.6);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.95, 0.9), [white, white, white, white, face, face]); body.position.y = 0.55 + 0.98; g.add(body);
+  box2(g, 2.7, 0.55, 1.0, mat('#9c9d99'), 0, 0.27, 0);
+  box2(g, 2.62, 0.06, 0.92, mat('#2c3134'), 0, 2.52, 0);
+  for (const dx of [-0.8, 0.7]) box2(g, 0.35, 0.25, 0.3, mat('#2c3134'), dx, 2.67, 0);      // the lamps on top
+  g.position.set(-39, 0, 4); g.rotation.y = 0.2;
+  scene.add(shade(g));
+}
+const box2 = (g, w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, g);
+
+// bus shelters at the Universitetet stops on Vasagatan: glass back and sides, dark steel frame, flat roof, bench, stop sign
+function busShelters(scene, DATA) {
+  const CAR = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified']);
+  const steel = mat('#2c3236', { metalness: 0.5, roughness: 0.45 });
+  const glassM = new THREE.MeshStandardMaterial({ color: '#c8d8dd', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.3, depthWrite: false });
+  const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d');
+  x.fillStyle = '#1f5fa8'; x.fillRect(0, 0, 256, 200); x.fillStyle = '#fff'; x.fillRect(48, 50, 160, 90); x.fillStyle = '#1f5fa8'; x.fillRect(62, 62, 132, 40);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(85, 150, 16, 0, 7); x.arc(171, 150, 16, 0, 7); x.fill();
+  x.fillStyle = '#f4f4f2'; x.fillRect(0, 200, 256, 120); x.fillStyle = '#222'; x.font = '700 30px Arial'; x.fillText('Universitetet', 22, 272);
+  const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace;
+  const done = [];
+  for (const sp of DATA.stops) if (sp.name === 'Universitetet' && !done.some(q => Math.hypot(q[0] - sp.p[0], q[1] - sp.p[1]) < 20)) {
+    done.push(sp.p);
+    let best = null;
+    for (const r of DATA.roads) if (CAR.has(r.t)) for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1], b = r.pts[i], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz; if (!L2) continue;
+      const t = Math.max(0, Math.min(1, ((sp.p[0] - a[0]) * dx + (sp.p[1] - a[1]) * dz) / L2)), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(sp.p[0] - px, sp.p[1] - pz);
+      if (!best || d < best.d) best = { d, px, pz, dx, dz, w: r.w };
+    }
+    if (!best) continue;
+    const L = Math.hypot(best.dx, best.dz), ux = best.dx / L, uz = best.dz / L; let nx = -uz, nz = ux;
+    // stand on the library (campus) side of the street
+    if ((sp.p[0] - best.px) * nx + (sp.p[1] - best.pz) * nz < 0 && best.d > 0.5) { nx = -nx; nz = -nz; }
+    if (best.d <= 0.5 && (-60 - best.px) * nx + (-10 - best.pz) * nz < 0) { nx = -nx; nz = -nz; }
+    const off = best.w / 2 + 2.6, g = new THREE.Group(), W = 5, D = 1.6, H = 2.6;
+    for (const sx of [-W / 2, W / 2]) for (const z of [-D / 2, D / 2]) box(0.1, H, 0.1, steel, sx, H / 2, z, g);
+    box(W + 0.5, 0.15, D + 0.6, steel, 0, H + 0.07, 0.15, g);                     // roof
+    box(W, H - 0.3, 0.04, glassM, 0, (H - 0.3) / 2 + 0.15, -D / 2, g);            // back
+    for (const sx of [-W / 2, W / 2]) box(0.04, H - 0.3, D * 0.9, glassM, sx, (H - 0.3) / 2 + 0.15, -0.05, g);
+    box(W - 0.6, 0.05, 0.4, mat('#a5774a'), 0, 0.48, -D / 2 + 0.3, g); box(0.06, 0.46, 0.3, steel, -1.6, 0.24, -D / 2 + 0.3, g); box(0.06, 0.46, 0.3, steel, 1.6, 0.24, -D / 2 + 0.3, g);
+    box(1.2, 1.8, 0.06, glow(mat('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.15 }), 0.15, 0.9), W / 2 - 0.9, 1.3, -D / 2 + 0.05, g);   // timetable / ad panel
+    const pole = box(0.08, 3.0, 0.08, mat('#9aa0a4', { metalness: 0.6 }), W / 2 + 1.2, 1.5, D / 2, g);
+    const sm = mat('#ffffff', { map: st });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.04), [steel, steel, steel, steel, sm, sm]); sign.position.set(W / 2 + 1.2, 2.75, D / 2); g.add(sign);
+    g.position.set(best.px + nx * off, 0, best.pz + nz * off);
+    g.rotation.y = Math.atan2(-nx, -nz);                                            // open side faces the road
+    scene.add(shade(g));
+  }
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
