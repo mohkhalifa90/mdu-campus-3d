@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint } from './campus.js';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint } from './campus.js';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -128,9 +128,10 @@ async function build() {
   // buildings: campus ones stay separate (to pick and label), the rest merge into one mesh
   const others = [], houseWalls = [], houseRoofs = [];
   const box = new THREE.Box3();
-  walls.push(libFootprint());
+  walls.push(libFootprint(), omegaFootprint());
   for (const b of DATA.buildings) {
     if (b.id === '95150996') b.pts = trimU(b.pts);
+    if (b.id === '1091932415') b.pts = trimR(b.pts);
     const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: b.h, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
     walls.push(b.pts);

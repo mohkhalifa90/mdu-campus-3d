@@ -156,19 +156,31 @@ function bridge(scene) {
   scene.add(shade(g));
 }
 
-// the R entrance on the square: a dark timber pergola canopy in front of the glass doors
+// the R entrance ("Hus R · Cafeteria"): a big free-standing timber canopy, a small glass canopy at the doors, the sign pillar
 function rEntrance(scene) {
-  const g = new THREE.Group(), post = mat('#4a3426', { roughness: 0.8 }), roof = mat('#5b6066'), steel = mat('#8b9094', { metalness: 0.5 });
-  const W = 9, D = 5.5, H = 4.6;
-  for (const sx of [-1, 1]) for (const z of [0.8, D]) { box(0.7, H, 0.7, post, sx * W / 2, H / 2 + 0.4, z, g); box(0.8, 0.5, 0.8, steel, sx * W / 2, 0.25, z, g); }
-  for (const sx of [-1, 1]) box(0.5, 0.8, D + 0.6, post, sx * W / 2, H + 0.6, D / 2 + 0.4, g);
-  for (let i = 0; i < 7; i++) box(0.25, 0.5, D + 0.6, mat('#6b4a33'), -W / 2 + i * W / 6, H + 1.05, D / 2 + 0.4, g);
-  box(W + 1.6, 0.25, D + 1.4, roof, 0, H + 1.45, D / 2 + 0.4, g);
-  box(W + 1.6, 0.6, 0.5, post, 0, H + 0.6, D + 0.4, g);
-  box(4.5, 2.7, 0.25, mat('#3f4a46', { metalness: 0.3 }), 0, 1.35, 0.1, g);
-  box(3, 1, 0.12, WARM_GLASS(), 0, 3.4, 0.05, g);
-  // stands on R's west face, by the square
-  g.position.set(3.2, 0, 1.2); g.rotation.y = Math.atan2(-0.97, 0.24);
+  const g = new THREE.Group(), post = mat('#5a3826', { roughness: 0.8 }), timber = mat('#6b4630'), roofM = mat('#3a3f43'), conc = mat('#a9aba8');
+  const W = 15, D = 10, H = 5.4, z0 = 3;                                   // local x along the facade, z out from the wall
+  for (const sx of [-1, 1]) for (const z of [z0, z0 + D - 1]) { box(0.9, H, 0.9, post, sx * (W / 2 - 1), 0.8 + H / 2, z, g); box(1, 0.8, 1, conc, sx * (W / 2 - 1), 0.4, z, g); }
+  for (const z of [z0, z0 + D - 1]) box(W - 1, 0.9, 0.7, timber, 0, H + 0.8, z, g);
+  for (let i = 0; i < 9; i++) box(0.35, 0.55, D + 1.5, timber, -W / 2 + 1 + i * (W - 2) / 8, H + 1.45, z0 + D / 2 - 0.5, g);
+  const roof = box(W + 3, 0.35, D + 3, roofM, 0, H + 1.9, z0 + D / 2 - 0.5, g); roof.rotation.x = -0.05;
+  box(W + 3.2, 0.5, 0.3, mat('#2b2f33'), 0, H + 1.75, z0 + D + 1, g);
+  // small glass-roofed canopy right at the doors, and the doors
+  for (const sx of [-1, 1]) box(0.35, 3.2, 0.35, post, sx * 2.6, 1.6, 2.4, g);
+  box(6.2, 0.15, 3, new THREE.MeshStandardMaterial({ color: '#cfe0e4', transparent: true, opacity: 0.5 }), 0, 3.3, 1.4, g);
+  box(6.4, 0.2, 0.2, mat('#2b2f33'), 0, 3.25, 2.9, g);
+  box(4, 2.8, 0.3, WARM_GLASS(), 0, 1.4, 0.1, g);
+  for (const dx of [-2, -0.7, 0.7, 2]) box(0.15, 2.8, 0.35, mat('#d6a24e'), dx, 1.4, 0.12, g);
+  // sign pillar
+  const c = document.createElement('canvas'); c.width = 128; c.height = 320; const x = c.getContext('2d');
+  x.fillStyle = '#2b3236'; x.fillRect(0, 0, 128, 320); x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 100);
+  x.fillStyle = '#e8622c'; x.font = '900 52px Arial'; x.fillText('mdu', 14, 66);
+  x.fillStyle = '#fff'; x.font = '600 22px Arial'; x.fillText('Hus R', 14, 140); x.font = '18px Arial'; x.fillText('Cafeteria', 14, 172);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const sm = [mat('#2b3236'), mat('#2b3236'), mat('#2b3236'), mat('#2b3236'), mat('#fff', { map: tx }), mat('#fff', { map: tx })];
+  const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.75, 0.4), sm); pil.position.set(-W / 2 - 0.5, 1.38, z0 + D - 0.5); g.add(pil);
+  // on R's west face, at the north end of the lawn
+  g.position.set(1.2, 0, 41.5); g.rotation.y = Math.atan2(-0.91, 0.41) ;
   scene.add(shade(g));
 }
 
@@ -189,16 +201,35 @@ function flags(scene) {
   }
 }
 
-// Omega: the round lecture hall on the west side of R, white boarding and a yellow glass entrance
+// Omega: the round hall at R's west side (white boarding, a yellow-framed glass entrance towards the lawn)
+const OMEGA = { c: [4, 74], r: 10 };
+export const trimR = pts => pts.filter(([x, z]) => Math.hypot(x - OMEGA.c[0], z - OMEGA.c[1]) > OMEGA.r + 1.5);
+export const omegaFootprint = () => Array.from({ length: 24 }, (_, i) => [OMEGA.c[0] + OMEGA.r * Math.cos(i * Math.PI / 12), OMEGA.c[1] + OMEGA.r * Math.sin(i * Math.PI / 12)]);
 function omega(scene) {
-  const g = new THREE.Group();
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 10.5, 7.5, 40), mat('#f4f3ee')); wall.position.y = 3.75; g.add(wall);
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(11.3, 11.3, 0.6, 40), mat('#4a5258')); roof.position.y = 7.8; g.add(roof);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 0.6), new THREE.MeshStandardMaterial({ color: '#f0b43c', emissive: '#7a5410', emissiveIntensity: 0.5 }));
-  door.position.set(-10.4, 2.8, 0); door.rotation.y = Math.PI / 2; g.add(door);
-  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 7 - i), mat('#585e63')); s.position.set(-11.4 - i * 1.2 + 1.2, 0.15 + i * 0.3 - 0.3 * 2 + 0.6, 0); g.add(s); }
-  g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
-  scene.add(placeOnGrid(g, 7.3, 71.8));
+  const g = new THREE.Group(), R = OMEGA.r, H = 7;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#d9dad6'; for (let i = 0; i < 64; i += 6) x.fillRect(0, i, 256, 1);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3); t.colorSpace = THREE.SRGBColorSpace;
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48), mat('#ffffff', { map: t })); wall.position.y = H / 2; g.add(wall);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6, R + 0.6, 0.5, 48), mat('#3e4549')); roof.position.y = H + 0.25; g.add(roof);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.6, 48), mat('#b9bcbc')); ring.position.y = 0.3; g.add(ring);
+  // entrance bay facing the R entrance across the lawn (north-west)
+  const bay = new THREE.Group(); const yel = mat('#e9b23a'), gl = WARM_GLASS();
+  box(5, 5.2, 1.2, gl, 0, 2.6, 0, bay);
+  for (const dx of [-2.5, -0.8, 0.8, 2.5]) box(0.25, 5.2, 1.3, yel, dx, 2.6, 0, bay);
+  for (const y of [0.1, 2.6, 5.2]) box(5.2, 0.25, 1.3, yel, 0, y, 0, bay);
+  for (let i = 0; i < 3; i++) box(5.4 + i, 0.25, 1.2, mat('#5c6267'), 0, 0.12 + i * 0.0, 1.2 + i * 1.1, bay);
+  const ang = Math.atan2(-0.6, -0.8);                                   // direction to the entrance canopy
+  bay.position.set(Math.sin(ang) * (R - 0.2), 0, Math.cos(ang) * (R - 0.2)); bay.rotation.y = ang; g.add(bay);
+  g.position.set(OMEGA.c[0], 0, OMEGA.c[1]);
+  scene.add(shade(g));
+}
+
+// lawn between the R entrance and Omega
+function lawn(scene) {
+  const P = [[2, 46], [9, 56], [6, 63], [-6, 64], [-14, 58], [-13, 48]];
+  const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.06, 0);
+  const m = new THREE.Mesh(g, mat('#6f9a4c', { roughness: 1 })); m.receiveShadow = true; scene.add(m);
 }
 
 // R's roof: tall glass lanterns with orange frames, standing above the cream walls
@@ -239,13 +270,13 @@ function parking(scene, areas, rnd, inPoly) {
 }
 
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); rEntrance(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) lanterns(scene, R.pts, inPoly, R.h);
   parking(scene, DATA.areas, rnd, inPoly);
   return [
     { text: 'Library', pos: new THREE.Vector3(...[libW(0.75, 0.25)].map(([x, z]) => [x, 19, z])[0]) },
-    { text: 'Omega', pos: new THREE.Vector3(7.3, 11, 71.8) },
+    { text: 'Omega', pos: new THREE.Vector3(4, 10, 74) },
     { text: 'Södra huset', pos: new THREE.Vector3(48, 16, 140) },
   ];
 }
