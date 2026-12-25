@@ -199,6 +199,23 @@ function planter(parent, x, z) {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.55, 16), mat('#9a9c98')); bowl.position.set(x, 0.28, z); parent.add(bowl);
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8e2f45', { roughness: 1 })); h.position.set(x, 0.5, z); h.scale.y = 0.5; parent.add(h);
 }
+function interiorTexture(kind) {
+  // what you see through the glass: warm walls, doorways, plants, tables and people, pendant lights
+  const W = 1024, Hh = 256, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+  let sd = kind === 'cafe' ? 21 : 33; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#f7e3c0'); g.addColorStop(1, '#c9a77c'); x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+  for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(120,80,45,0.35)'; x.fillRect(60 + i * 170, 70, 60, 150); }                 // doorways / counters
+  x.fillStyle = '#e9d2a8'; x.fillRect(0, 220, W, 36);                                                                       // floor
+  for (let i = 0; i < 14; i++) {                                                                                             // tables and chairs / benches
+    const tx = 20 + i * 72 + r() * 20; x.fillStyle = '#6b4a30'; x.fillRect(tx, 178, 46, 6); x.fillRect(tx + 20, 184, 5, 36);
+    if (kind === 'cafe') { x.fillRect(tx - 10, 196, 10, 24); x.fillRect(tx + 46, 196, 10, 24); }
+  }
+  for (let i = 0; i < 9; i++) { const px = 40 + r() * 950; x.fillStyle = `rgba(40,35,40,${0.55 + r() * 0.3})`; x.beginPath(); x.arc(px, 150, 9, 0, 7); x.fill(); x.fillRect(px - 9, 159, 18, 50); }   // people
+  for (let i = 0; i < 4; i++) { const px = 100 + i * 260 + r() * 40; x.fillStyle = '#3f6b3a'; x.beginPath(); x.arc(px, 175, 22, 0, 7); x.fill(); x.fillStyle = '#5a5552'; x.fillRect(px - 12, 190, 24, 30); }  // plants
+  for (let i = 0; i < 16; i++) { const px = 30 + i * 64; x.fillStyle = 'rgba(255,240,200,0.9)'; x.beginPath(); x.arc(px, 30, kind === 'cafe' ? 9 : 6, 0, 7); x.fill(); }                   // lights
+  if (kind !== 'cafe') { x.fillStyle = '#c94b2f'; for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(15 + i * 34, 55 + (i % 2) * 8, 6, 0, 7); x.fill(); } }  // the paper decorations
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 function downlightTexture() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
   x.fillStyle = '#d9d6cf'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fffbe8';
@@ -212,7 +229,8 @@ function tuEntrance(scene) {
   const LW = 26, LD = 6, LH = 9.2, lz = 4.2, front = lz + LD / 2;
   const lights = downlightTexture(), ceilM = glow(mat('#ffffff', { map: lights, emissive: '#ffffff', emissiveMap: lights, emissiveIntensity: 0.9 }), 0.9, 2.4);
   const wallM = glow(mat('#f3e6cf', { emissive: '#ffd7a0', emissiveIntensity: 0.25 }), 0.25, 1.4), floorM = mat('#b9b2a8', { roughness: 0.3 });
-  box(LW, LH, 0.3, wallM, 0, LH / 2, lz - LD / 2, g);                                     // back wall
+  const inT = interiorTexture('hall'), inM = glow(mat('#ffffff', { map: inT, emissive: '#ffffff', emissiveMap: inT, emissiveIntensity: 0.45 }), 0.45, 1.1);
+  box(LW, 4.5, 0.3, [wallM, wallM, wallM, wallM, inM, inM], 0, 2.25, lz - LD / 2, g); box(LW, 4.6, 0.3, [wallM, wallM, wallM, wallM, inM, inM], 0, 6.9, lz - LD / 2 + 2.2, g);                                     // back wall
   box(LW, 0.1, LD, floorM, 0, 0.05, lz, g);
   box(LW, 0.4, LD - 2.2, [dark, dark, floorM, ceilM, dark, dark], 0, 4.6, lz - 1.1, g);  // gallery floor, lit underneath
   box(LW, 0.3, LD, [dark, dark, dark, ceilM, dark, dark], 0, LH - 0.15, lz, g);          // roof, lit underneath
@@ -553,8 +571,22 @@ function restaurantTerrace(scene) {
   for (let x = 0.5; x < L; x += 2.5) if (Math.abs(x - 6) > 3 && Math.abs(x - 19) > 3) box(0.05, 1.0, 0.05, mat('#9aa0a4', { metalness: 0.6 }), x, Hh + 0.5, D - 0.1, g);
   g.position.set(A[0], 0, A[1]); g.rotation.y = Math.atan2(U[0], U[1]) - Math.PI / 2;
   scene.add(shade(g));
+  // the restaurant glazing: a glass front in dark timber frames along the facade, warm room behind, canopy above
+  const cafeT = interiorTexture('cafe'), cafeM = glow(mat('#ffffff', { map: cafeT, emissive: '#ffffff', emissiveMap: cafeT, emissiveIntensity: 0.5 }), 0.5, 1.2);
+  const fr = mat('#4b3424', { roughness: 0.7 }), skin2 = new THREE.MeshStandardMaterial({ color: '#c7d6da', roughness: 0.03, metalness: 0.45, transparent: true, opacity: 0.2, depthWrite: false });
+  const cg = new THREE.Group(), GH2 = 3.5;
+  box(L, GH2, 0.1, cafeM, L / 2, Hh + GH2 / 2, 0.15, cg);                               // the room seen inside
+  box(L, GH2, 0.05, skin2, L / 2, Hh + GH2 / 2, 1.3, cg);                              // glass front
+  box(L, 0.08, 1.2, mat('#8a7f74'), L / 2, Hh + 0.02, 0.75, cg);
+  for (let xx = 0; xx <= L; xx += 1.75) box(0.12, GH2, 0.14, fr, xx, Hh + GH2 / 2, 1.3, cg);
+  for (const yy of [Hh + 0.05, Hh + 2.5, Hh + GH2]) box(L, 0.12, 0.14, fr, L / 2, yy, 1.3, cg);
+  for (const sx of [0, L]) box(0.1, GH2, 1.2, fr, sx, Hh + GH2 / 2, 0.75, cg);
+  box(L + 0.6, 0.25, 2.6, mat('#2f3437'), L / 2, Hh + GH2 + 0.15, 1.2, cg);             // canopy
+  const dl = downlightTexture(), dlM = glow(mat('#ffffff', { map: dl, emissive: '#ffffff', emissiveMap: dl, emissiveIntensity: 0.6 }), 0.6, 1.8);
+  box(L, 0.02, 1.15, dlM, L / 2, Hh + GH2 - 0.02, 0.75, cg);
+  cg.position.copy(g.position); cg.rotation.y = g.rotation.y; scene.add(shade(cg));
   // tables on the terrace
-  for (let i = 0; i < 6; i++) for (const o of [2.2, 4.6]) { const [x, z] = at(2.5 + i * 4.2, o); const t = new THREE.Group(); scene.add(t); picnic(t, 0, 0, ry + Math.PI / 2); t.position.set(x, Hh, z); }
+  for (let i = 0; i < 6; i++) for (const o of [2.9, 5.0]) { const [x, z] = at(2.5 + i * 4.2, o); const t = new THREE.Group(); scene.add(t); picnic(t, 0, 0, ry + Math.PI / 2); t.position.set(x, Hh, z); }
   // the white sculpture by the steps
   const sc = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), mat('#f4f4f2', { roughness: 0.3 })); sc.scale.set(1, 1.5, 1);
   const [sx, sz] = at(12.5, D - 0.8); sc.position.set(sx, Hh + 0.8, sz); sc.castShadow = true; scene.add(sc);
