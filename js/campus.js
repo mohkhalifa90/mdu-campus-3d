@@ -59,7 +59,10 @@ export function trimU(pts) {
 export const libFootprint = () => [libW(LIB.u0, LIB.v0), libW(LIB.u1, LIB.v0), libW(LIB.u1, LIB.v1), libW(LIB.u0, LIB.v1)];
 
 const WOOD = () => mat('#b36a35', { roughness: 0.6 });
-const WARM_GLASS = () => new THREE.MeshStandardMaterial({ color: '#fff0d2', emissive: '#c98a3a', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.15 });
+// everything that glows in the evening registers here: [material, day intensity, evening intensity]
+export const GLOW = [];
+const glow = (m, d, e) => { GLOW.push([m, d, e]); return m; };
+const WARM_GLASS = () => glow(new THREE.MeshStandardMaterial({ color: '#6f7f88', emissive: '#ffbf6b', emissiveIntensity: 0.08, roughness: 0.06, metalness: 0.75 }), 0.08, 1.1);
 const shade = g => { g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g; };
 const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); parent.add(o); return o; };
 
@@ -119,13 +122,13 @@ function logoCanvas(w, h, bg, fg = '#e8622c', sub = true) {
   if (sub) { x.font = `600 ${19 * s}px Arial, sans-serif`; x.textAlign = 'right'; x.fillText('Mälardalens', (ox + 195) * s, 185 * s); x.fillText('universitet', (ox + 195) * s, 208 * s); }
   return c;
 }
-function signTexture() { const t = new THREE.CanvasTexture(logoCanvas(512, 256)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function signTexture() { const t = new THREE.CanvasTexture(logoCanvas(1024, 512)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 
 // glass footbridge from U's orange end across Gustavsborgsgatan to R, at top-floor level
 function bridge(scene) {
   const d = [0.378, 0.926], start = [5 - 1.5 * d[0], -27.5 - 1.5 * d[1]], L = 24;
   const g = new THREE.Group();
-  const glass = new THREE.MeshStandardMaterial({ color: '#cfe4e6', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#a9c4c9', roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.5 });
   const frame = mat('#262b2e', { metalness: 0.4 }), white = mat('#eeeeea'), rod = mat('#9aa3a6', { metalness: 0.6 });
   const W = 3.4, y0 = 8.6, GH = 3.0;
   box(W + 0.2, 0.75, L, white, 0, y0 - 0.38, 0, g);                       // white deck band
@@ -142,10 +145,10 @@ function bridge(scene) {
   // the wordmark stands on the roof near the R end, on a low rail, readable from both sides
   const tex = signTexture();
   for (const side of [1, -1]) {
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#e8622c', emissiveMap: tex, emissiveIntensity: 0.3, side: THREE.FrontSide }));
-    sg.position.set(side * 0.04, y0 + GH + 1.5, L / 2 - 5); sg.rotation.y = side * Math.PI / 2; g.add(sg);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.5), glow(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.5, side: THREE.FrontSide }), 0.35, 1.3));
+    sg.position.set(side * 0.04, y0 + GH + 2.1, L / 2 - 6); sg.rotation.y = side * Math.PI / 2; g.add(sg);
   }
-  box(0.08, 0.08, 4.4, frame, 0, y0 + GH + 0.4, L / 2 - 5, g);
+  box(0.08, 0.08, 6.6, frame, 0, y0 + GH + 0.45, L / 2 - 6, g); for (const dz of [-2.8, 0, 2.8]) box(0.06, 0.6, 0.06, frame, 0, y0 + GH + 0.4, L / 2 - 6 + dz, g);
   g.position.set(start[0] + d[0] * L / 2, 0, start[1] + d[1] * L / 2); g.rotation.y = Math.atan2(d[0], d[1]);
   scene.add(shade(g));
 }
@@ -153,17 +156,19 @@ function bridge(scene) {
 // the Hus T/U entrance: a two-storey glass lobby at the end of the walk between the library and white U,
 // a timber portal with a dark fascia, a glass stair tower, the way-finding totem and heather planters
 function totemTexture(lines) {
-  const c = document.createElement('canvas'); c.width = 160; c.height = 420; const x = c.getContext('2d');
-  x.fillStyle = '#2f3a3a'; x.fillRect(0, 0, 160, 420);
-  x.drawImage(logoCanvas(160, 120, '#ffffff', '#e8622c', true), 0, 0);
-  x.fillStyle = '#fff'; x.font = '700 20px Arial'; x.fillText(lines[0], 14, 160);
-  x.font = '15px Arial'; lines.slice(1).forEach((l, i) => { x.fillText(l, 14, 200 + i * 30); x.fillRect(14, 210 + i * 30, 132, 1); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const W = 360, Hh = 940, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
+  x.fillStyle = '#2e3838'; x.fillRect(0, 0, W, Hh);
+  x.drawImage(logoCanvas(W, 270, '#ffffff', '#e8622c', true), 0, 0);
+  x.fillStyle = '#fff'; x.font = '700 46px Arial, sans-serif'; x.fillText(lines[0], 28, 350);
+  x.font = '32px Arial, sans-serif';
+  lines.slice(1).forEach((l, i) => { const y = 430 + i * 72; let f = 32; x.font = `${f}px Arial, sans-serif`; while (x.measureText(l).width > W - 56 && f > 18) x.font = `${--f}px Arial, sans-serif`; x.fillText(l, 28, y); x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(28, y + 22, W - 56, 2); x.fillStyle = '#fff'; });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export function totem(parent, lines, x, z, ry = 0) {
-  const tx = totemTexture(lines), side = mat('#2f3a3a');
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.0, 0.35), [side, side, mat('#fff'), side, mat('#fff', { map: tx }), mat('#fff', { map: tx })]);
-  m.position.set(x, 1.5, z); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m;
+  const tx = totemTexture(lines), side = mat('#2e3838');
+  const face = () => glow(mat('#fff', { map: tx, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: 0.12, roughness: 0.6 }), 0.12, 0.7);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.38), [side, side, mat('#fff'), side, face(), face()]);
+  m.position.set(x, 1.7, z); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m;
 }
 function planter(parent, x, z) {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.55, 16), mat('#9a9c98')); bowl.position.set(x, 0.28, z); parent.add(bowl);
@@ -281,7 +286,7 @@ function lawn(scene) {
 
 // R's roof: tall glass lanterns with orange frames, standing above the cream walls
 function lanterns(scene, rPts, inPoly, h) {
-  const glass = new THREE.MeshStandardMaterial({ color: '#f6d08a', emissive: '#8a5a14', emissiveIntensity: 0.6, roughness: 0.2 });
+  const glass = WARM_GLASS();
   const frame = mat('#d9922e'), cap = mat('#3e4549');
   const ca = Math.cos(GRID), sa = Math.sin(GRID); let n = 0;
   for (let u = -60; u <= 160; u += 19) for (let v = -60; v <= 120; v += 26) {
@@ -344,14 +349,27 @@ export function addCampus(scene, DATA, { inPoly, rnd }) {
 
 // ---------- facades painted from the photos (one texture tile = one bay wide, the whole wall high) ----------
 const PX = 24;                         // pixels per metre
+let SEED = 11; const rr = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
+// three maps drawn together: colour, roughness/metalness (G/B, as three.js reads them) and the evening glow of lit rooms
 function facadeTex(wm, hm, paint) {
-  const c = document.createElement('canvas'); c.width = Math.round(wm * PX); c.height = Math.round(hm * PX);
-  const x = c.getContext('2d'); x.translate(0, c.height); x.scale(1, -1);   // draw with y = metres above ground
-  const R = (x0, y0, w, h, col) => { x.fillStyle = col; x.fillRect(x0 * PX, y0 * PX, w * PX, h * PX); };
-  const glass = (x0, y0, w, h, lit = true) => { const g = x.createLinearGradient(0, y0 * PX, 0, (y0 + h) * PX); g.addColorStop(0, lit ? '#e9b56a' : '#56636b'); g.addColorStop(1, lit ? '#fbe1aa' : '#8796a0'); x.fillStyle = g; x.fillRect(x0 * PX, y0 * PX, w * PX, h * PX); };
+  const W = Math.round(wm * PX), Hh = Math.round(hm * PX);
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.translate(0, Hh); x.scale(1, -1); return [c, x]; };
+  const [cc, x] = mk(), [oc, o] = mk(), [ec, e] = mk();
+  o.fillStyle = 'rgb(0,215,0)'; o.fillRect(0, 0, W, Hh); e.fillStyle = '#000'; e.fillRect(0, 0, W, Hh);
+  const R = (x0, y0, w, h, col, rough = 215) => { x.fillStyle = col; x.fillRect(x0 * PX, y0 * PX, w * PX, h * PX); o.fillStyle = `rgb(0,${rough},0)`; o.fillRect(x0 * PX, y0 * PX, w * PX, h * PX); e.fillStyle = '#000'; e.fillRect(x0 * PX, y0 * PX, w * PX, h * PX); };
+  const glass = (x0, y0, w, h, lit = true) => {
+    const g = x.createLinearGradient(0, y0 * PX, 0, (y0 + h) * PX); g.addColorStop(0, '#3a464e'); g.addColorStop(1, '#6b7c87');
+    x.fillStyle = g; x.fillRect(x0 * PX, y0 * PX, w * PX, h * PX);
+    o.fillStyle = 'rgb(0,18,200)'; o.fillRect(x0 * PX, y0 * PX, w * PX, h * PX);
+    if (lit && rr() < 0.8) {                                    // a lit room: warm light, brighter near the ceiling, a few ceiling lamps
+      const q = e.createLinearGradient(0, y0 * PX, 0, (y0 + h) * PX); q.addColorStop(0, '#5a3510'); q.addColorStop(1, '#ffcf86');
+      e.fillStyle = q; e.fillRect(x0 * PX, y0 * PX, w * PX, h * PX);
+      e.fillStyle = '#fff3d6'; for (let k = 0.6; k < w - 0.3; k += 1.4) e.fillRect((x0 + k) * PX, (y0 + h - 0.35) * PX, 0.5 * PX, 0.12 * PX);
+    }
+  };
   paint(R, glass, x);
-  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(1 / wm, 1 / hm); return t;
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(1 / wm, 1 / hm); return t; };
+  return { map: tex(cc, true), orm: tex(oc, false), emi: tex(ec, true) };
 }
 const H = 13.6;
 const STYLES = {
@@ -394,7 +412,11 @@ const STYLES = {
   }),
 };
 const facadeCache = {};
-export const facadeMat = k => facadeCache[k] ||= new THREE.MeshStandardMaterial({ map: STYLES[k](), roughness: 0.8, side: THREE.DoubleSide });
+export const facadeMat = k => facadeCache[k] ||= (() => {
+  const t = STYLES[k]();
+  return glow(new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.orm, metalnessMap: t.orm, roughness: 1, metalness: 1,
+    emissiveMap: t.emi, emissive: '#ffffff', emissiveIntensity: 0.06, side: THREE.DoubleSide }), 0.06, 1.0);
+})();
 
 export function facadeStyle(b, x, z) {
   switch (b.id) {

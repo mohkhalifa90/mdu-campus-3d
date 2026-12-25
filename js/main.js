@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry } from './campus.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -25,15 +26,42 @@ scene.fog = new THREE.Fog('#cfe3f3', 450, 1100);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 3000);
 
 // ---------- light ----------
-scene.add(new THREE.HemisphereLight('#eaf4ff', '#9aa58a', 1.1));
+const hemi = new THREE.HemisphereLight('#eaf4ff', '#9aa58a', 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3df', 2.2);
 sun.position.set(-180, 260, 140);
 sun.target.position.set(0, 0, 0);
 sun.castShadow = !MOBILE;
 Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 10, far: 800 });
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 3;
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
+
+// ---------- sky, reflections, day / evening ----------
+const sky = new Sky(); sky.scale.setScalar(2800); scene.add(sky);
+const pmrem = new THREE.PMREMGenerator(renderer); let envRT = null;
+const TIMES = {
+  day: { elev: 22, az: 200, turb: 7, ray: 1.6, sunC: '#fff0da', sunI: 1.7, hemiI: 0.35, hemiS: '#e3efff', hemiG: '#8f9a84', exp: 0.55, env: 0.3, fog: '#c9d6e2', glow: 0 },
+  eve: { elev: 1.2, az: 230, turb: 9, ray: 2.2, sunC: '#ffb27a', sunI: 0.45, hemiI: 0.35, hemiS: '#7f93b8', hemiG: '#3d4048', exp: 0.6, env: 0.25, fog: '#6f7f99', glow: 1 },
+};
+let timeOfDay = 'day';
+function setTime(k) {
+  timeOfDay = k; const T = TIMES[k], u = sky.material.uniforms;
+  u.turbidity.value = T.turb; u.rayleigh.value = T.ray; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
+  const sp = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - T.elev), THREE.MathUtils.degToRad(T.az));
+  u.sunPosition.value.copy(sp);
+  sun.position.copy(sp).multiplyScalar(400); if (T.elev < 8) sun.position.y = Math.max(sun.position.y, 60);
+  sun.color.set(T.sunC); sun.intensity = T.sunI;
+  hemi.intensity = T.hemiI; hemi.color.set(T.hemiS); hemi.groundColor.set(T.hemiG);
+  renderer.toneMappingExposure = T.exp; scene.environmentIntensity = T.env; scene.fog.color.set(T.fog); scene.background = null;
+  // reflections in the glass come from this same sky
+  const env = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(100); s2.material.uniforms.sunPosition.value.copy(sp);
+  for (const key of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) s2.material.uniforms[key].value = u[key].value;
+  env.add(s2); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(env); scene.environment = envRT.texture;
+  for (const [m, d, e] of GLOW) m.emissiveIntensity = T.glow ? e : d;
+  for (const L of LAMPS) L.material.emissiveIntensity = T.glow ? 2.2 : 0.1;
+  const b = document.getElementById('mTime'); if (b) { b.textContent = k === 'day' ? '☾' : '☀'; b.classList.toggle('on', k === 'eve'); }
+}
+const LAMPS = [];
 
 // ---------- textures ----------
 function windowTexture(base, frame, glass, cols = 1, rows = 1) {
@@ -59,6 +87,18 @@ const MAT = {
   hover: new THREE.MeshStandardMaterial({ color: '#F25A0C', roughness: 0.6, emissive: '#5a1d00' }),
 };
 const flat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1, side: THREE.DoubleSide });
+function pavingMat() {
+  // large stone slabs in warm grey-red, as on the campus square (one tile = 6 m)
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const l = 44 + r() * 5; g.fillStyle = `hsl(${14 + r() * 6},${16 + r() * 5}%,${l}%)`; g.fillRect(x * 64, y * 64, 64, 64);
+    for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '60,40,35'},0.06)`; g.fillRect(x * 64 + r() * 64, y * 64 + r() * 64, 2, 2); }
+  }
+  g.strokeStyle = 'rgba(60,45,40,0.35)'; g.lineWidth = 1.5; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 5, 1 / 5); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
+}
 const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#5f7c88', 0.05] };
 const ROAD = {
   secondary: ['#6b7079', 0.08], primary: ['#6b7079', 0.08], tertiary: ['#737882', 0.08], residential: ['#80858d', 0.08],
@@ -116,7 +156,12 @@ async function build() {
   // areas (campus grounds, parks, pitches, parking, water)
   const byKind = {};
   for (const a of DATA.areas) (byKind[a.k] ||= []).push(flatArea(a.pts, AREA[a.k][1]));
-  for (const k in byKind) { const m = new THREE.Mesh(mergeGeometries(byKind[k]), flat(AREA[k][0])); m.receiveShadow = true; scene.add(m); }
+  for (const k in byKind) {
+    const geo = mergeGeometries(byKind[k]);
+    if (k === 'campus') { const P = geo.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getX(i); uv[i * 2 + 1] = P.getZ(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    const m = new THREE.Mesh(geo, k === 'campus' ? pavingMat() : k === 'water' ? new THREE.MeshStandardMaterial({ color: '#4d636e', roughness: 0.05, metalness: 0.6 }) : flat(AREA[k][0]));
+    m.receiveShadow = true; scene.add(m);
+  }
 
   // roads and paths, one mesh per kind
   const byRoad = {};
@@ -174,8 +219,21 @@ async function build() {
     labels.push({ el: addLabel(s.name, 'stop'), pos: new THREE.Vector3(s.p[0], 4, s.p[1]) }); }
 
   // trees: decoration only, scattered in parks and along the campus grounds (OSM has no trees here)
-  const trunkG = new THREE.CylinderGeometry(0.18, 0.25, 2.2, 6); trunkG.translate(0, 1.1, 0);
-  const crownG = new THREE.IcosahedronGeometry(2.1, 1); crownG.translate(0, 3.8, 0);
+  // winter trees (bare, as in the December photos): a trunk and two levels of branches, merged into one shape and instanced
+  const parts = []; let ts = 5; const tr = () => (ts = (ts * 16807) % 2147483647) / 2147483647;
+  const limb = (x0, y0, z0, x1, y1, z1, r0, r1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), c = new THREE.CylinderGeometry(r1, r0, L, 5, 1, true); c.translate(0, L / 2, 0);
+    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize()));
+    c.translate(x0, y0, z0); parts.push(c.toNonIndexed());
+  };
+  limb(0, 0, 0, 0, 5.2, 0, 0.22, 0.1);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + tr(), y = 2.2 + tr() * 2.6, len = 1.6 + tr() * 1.6, up = 1.4 + tr() * 1.5;
+    const ex = Math.cos(a) * len, ez = Math.sin(a) * len, ey = y + up; limb(0, y, 0, ex, ey, ez, 0.08, 0.04);
+    for (let k = 0; k < 2; k++) { const b2 = a + (k ? 0.6 : -0.6); limb(ex, ey, ez, ex + Math.cos(b2) * 1.1, ey + 0.9 + tr() * 0.6, ez + Math.sin(b2) * 1.1, 0.04, 0.015); }
+  }
+  const treeG = mergeGeometries(parts);
+  const NO_TREES = [[-38, -38, 15], [-2, 40, 13], [8, -18, 10], [4, 74, 14]];    // entrances, bridge foot, Omega
   const spots = [];
   for (const a of DATA.areas) if (a.k === 'park' || a.k === 'campus') {
     const xs = a.pts.map(p => p[0]), zs = a.pts.map(p => p[1]);
@@ -183,19 +241,29 @@ async function build() {
     const n = Math.min(160, Math.round((x1 - x0) * (z1 - z0) / (a.k === 'park' ? 140 : 420)));
     for (let i = 0; i < n * 3 && spots.length < 900; i++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-      if (!inPoly(x, z, a.pts) || blocked(x, z, 4)) continue;
-      spots.push([x, z, 0.8 + rnd() * 0.6]);
+      if (!inPoly(x, z, a.pts) || blocked(x, z, 4) || NO_TREES.some(([p, q, r]) => Math.hypot(x - p, z - q) < r)) continue;
+      spots.push([x, z, 0.8 + rnd() * 0.5]);
     }
   }
-  const trunks = new THREE.InstancedMesh(trunkG, flat('#7a5a3c'), spots.length);
-  const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: '#5f9a4a', roughness: 0.9, flatShading: true }), spots.length);
-  const M = new THREE.Matrix4(), col = new THREE.Color();
-  spots.forEach(([x, z, s], i) => {
-    M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s));
-    trunks.setMatrixAt(i, M); crowns.setMatrixAt(i, M);
-    crowns.setColorAt(i, col.setHSL(0.26 + rnd() * 0.06, 0.38, 0.36 + rnd() * 0.1));
-  });
+  const trunks = new THREE.InstancedMesh(treeG, new THREE.MeshStandardMaterial({ color: '#5a5048', roughness: 1 }), spots.length);
+  const crowns = new THREE.Group();
+  const M = new THREE.Matrix4();
+  spots.forEach(([x, z, s], i) => { M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(s, s, s)); trunks.setMatrixAt(i, M); });
   trunks.castShadow = crowns.castShadow = true; scene.add(trunks, crowns);
+
+  // street lamps with flat disc heads along the campus walks and the square
+  const poleM = new THREE.MeshStandardMaterial({ color: '#b9bec2', metalness: 0.6, roughness: 0.4 });
+  const headM = new THREE.MeshStandardMaterial({ color: '#d9dcdf', emissive: '#ffd59a', emissiveIntensity: 0.1 });
+  const lampAt = [];
+  for (const r of DATA.roads) if (['footway', 'pedestrian', 'plaza'].includes(r.t)) for (let i = 1; i < r.pts.length; i++) {
+    const [a, b] = [r.pts[i - 1], r.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let d = 8; d < L; d += 22) { const x = a[0] + (b[0] - a[0]) * d / L + 2, z = a[1] + (b[1] - a[1]) * d / L + 1; if (Math.abs(x) < 160 && Math.abs(z) < 200 && !blocked(x, z, 1.5) && !lampAt.some(([p, q]) => Math.hypot(p - x, q - z) < 14)) lampAt.push([x, z]); }
+  }
+  for (const [x, z] of lampAt.slice(0, 120)) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6), poleM); p.position.set(x, 2.3, z); scene.add(p);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.15, 0.22, 16), headM.clone()); h.position.set(x, 4.7, z); scene.add(h); LAMPS.push(h);
+  }
+  setTime(timeOfDay);
 }
 function slice(g, start, count) {
   const out = new THREE.BufferGeometry();
@@ -374,6 +442,8 @@ function report() {
   location.href = `mailto:${REPORT_MAIL}?subject=${encodeURIComponent('MDU Campus 3D: report')}&body=${encodeURIComponent(body)}`;
 }
 document.getElementById('report').onclick = report;
+document.getElementById('mTime').onclick = () => setTime(timeOfDay === 'day' ? 'eve' : 'day');
+window.__setTime = setTime;
 
 // ---------- loop ----------
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
