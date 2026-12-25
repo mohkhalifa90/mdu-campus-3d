@@ -379,8 +379,9 @@ function eaves(scene, b, inPoly) {
 }
 
 // dark steel benches with slatted seats and backs, picnic sets by the R lawn, bins
-function bench(scene, x, z, ry) {
-  const g = new THREE.Group(), steel = mat('#2a2e31', { metalness: 0.55, roughness: 0.45 }), wood = mat('#a5774a', { roughness: 0.7 });
+function bench(scene, x, z, ry, metal = false) {
+  // two kinds, as on site: wooden slats by the Hus T/U entrance, all dark steel round the pool
+  const g = new THREE.Group(), steel = mat('#2a2e31', { metalness: 0.55, roughness: 0.45 }), wood = metal ? mat('#33383c', { metalness: 0.5, roughness: 0.5 }) : mat('#a5774a', { roughness: 0.7 });
   for (let i = 0; i < 4; i++) box(1.8, 0.04, 0.1, wood, 0, 0.45, -0.2 + i * 0.13, g);                        // seat slats
   for (let i = 0; i < 3; i++) { const b = box(1.8, 0.09, 0.035, wood, 0, 0.6 + i * 0.13, -0.29 - i * 0.03, g); b.rotation.x = -0.18; }
   for (const sx of [-0.92, 0.92]) {
@@ -398,15 +399,24 @@ function picnic(scene, x, z, ry) {
 }
 function bin(scene, x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12), mat('#7c8286', { metalness: 0.5 })); m.position.set(x, 0.45, z); m.castShadow = true; scene.add(m); }
 function furniture(scene) {
-  // around the pool, facing it
-  for (const [x, z, r] of [[-27, 8.5, 0.38], [-13.5, 19, -1.19], [-40.5, 24, 1.95], [-25.5, 33, 3.52], [-34, 12, 0.38]]) bench(scene, x, z, r);
-  // along the library front and in the walk towards Hus T/U
-  for (const u of [-10, -3, 4, 11]) { const [x, z] = libW(u, 21); bench(scene, x, z, LIB.th + Math.PI); }
-  for (const [x, z, r] of [[-27, -32, -1.2], [-24, -24, -1.2], [-44, -27, 1.95]]) bench(scene, x, z, r);
-  // picnic tables on the paving beside the R lawn, benches along R's front
-  for (const [x, z] of [[-18, 50], [-19, 56], [-17, 62], [-9, 68]]) picnic(scene, x, z, -1.15);
-  for (const [x, z] of [[-6, 22], [-3, 14], [3, 5]]) bench(scene, x, z, -1.15 + Math.PI / 2);
-  for (const [x, z] of [[-30, 10], [-20, 32], [-46, -22], [-15, 48], [-26, -36]]) bin(scene, x, z);
+  const face = (fx, fz) => Math.atan2(fx, fz);
+  // round the raised pool on the wide square in front of R: dark steel benches facing the water
+  const C = [-26.5, 20.5], A = [0.94, -0.34], B = [0.34, 0.94];               // pool centre, long axis, short axis
+  for (const t of [-5, 0, 5]) {
+    bench(scene, C[0] + A[0] * t - B[0] * 9.5, C[1] + A[1] * t - B[1] * 9.5, face(B[0], B[1]), true);
+    bench(scene, C[0] + A[0] * t + B[0] * 9.5, C[1] + A[1] * t + B[1] * 9.5, face(-B[0], -B[1]), true);
+  }
+  for (const s2 of [-1, 1]) bench(scene, C[0] + A[0] * s2 * 12, C[1] + A[1] * s2 * 12, face(-A[0] * s2, -A[1] * s2), true);
+  // a row along the beech hedge across the square from R, well away from the R entrance
+  const hedge = mat('#7a4330', { roughness: 1 });
+  for (const z of [0, 7, 14, 21]) bench(scene, -9.5 + z * 0.1, z, face(-0.95, 0.3), true);
+  const hg = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 26), hedge); hg.position.set(-7.2, 0.6, 10.5); hg.rotation.y = 0.1; hg.castShadow = hg.receiveShadow = true; scene.add(hg);
+  // wooden benches beside the walk to the Hus T/U entrance, facing the walk
+  const O = [-36.5, -48], X = [0.929, -0.37], Z = [0.37, 0.929];
+  for (const [lx, lz] of [[12.5, 10], [12.5, 13.5], [12.5, 17]]) bench(scene, O[0] + X[0] * lx + Z[0] * lz, O[1] + X[1] * lx + Z[1] * lz, face(-X[0], -X[1]));
+  // picnic tables on the paving beside the R lawn (as in the photos), bins
+  for (const [x, z] of [[-18, 50], [-19, 56], [-17, 62]]) picnic(scene, x, z, -1.15);
+  for (const [x, z] of [[-30, 8], [-20, 33], [-16, 47], [-24, -37]]) bin(scene, x, z);
 }
 
 export function addCampus(scene, DATA, { inPoly, rnd }) {
