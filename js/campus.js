@@ -640,13 +640,33 @@ function libraryWalk(scene) {
   flatP(quadUV(-30, LIB.u0 - 0.3, -46, LIB.v1 + 3), 0.05, mat('#ffffff', { map: t, roughness: 0.95 }), 2.4);
   const curb = mat('#d8d8d4');
   flatP(quadUV(-30.3, -30, -46, LIB.v1 + 3), 0.06, curb);                                              // thin edging along the walk
-  flatP(quadUV(LIB.u0 - 0.3, LIB.u1, LIB.v1 + 2.85, LIB.v1 + 3.15), 0.06, curb);                     // and along the library front to the square
-  // plain asphalt from the cycle path in to the library corner, between the setts and the car park edge
-  const A0 = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A0[0], B[1] - A0[1]], L = Math.hypot(...d), u = [d[0] / L, d[1] / L], nn = [-u[1], u[0]];
-  const A = [A0[0] + u[0] * 6, A0[1] + u[1] * 6], o = (p, k) => [p[0] + nn[0] * k, p[1] + nn[1] * k];
-  flatP([o(A, -6.2), o(B, -6.2), o(B, 10.5), o(A, 10.5)], 0.088, mat('#6e7279', { roughness: 0.95 }));
-  // bare trees, like the rest of the campus in winter
   const bark = mat('#5a5048', { roughness: 1 });
+  // the way in from Vasagatan is an asphalt road along the library front, up to the square;
+  // a brick pavement with caged trees along the library, the car park entrance off to the right
+  const A0 = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A0[0], B[1] - A0[1]], L = Math.hypot(...d), u = [d[0] / L, d[1] / L], nn = [-u[1], u[0]];
+  const A = [A0[0] - u[0] * 9, A0[1] - u[1] * 9], C = [B[0] + u[0] * 30, B[1] + u[1] * 30], o = (p, k) => [p[0] + nn[0] * k, p[1] + nn[1] * k];
+  const asphalt = mat('#5f636a', { roughness: 0.9 });
+  flatP([o(A, -3.2), o(B, -6.2), o(C, -6.2), o(C, 1.5), o(B, 10.5), o(A0, 10.5), o(A, 3.4)], 0.087, asphalt);
+  // brick pavement along the library and its curb
+  const bc = document.createElement('canvas'); bc.width = bc.height = 128; const bx = bc.getContext('2d'); bx.fillStyle = '#5b4a45'; bx.fillRect(0, 0, 128, 128);
+  for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { bx.fillStyle = `hsl(10,${10 + r() * 6}%,${38 + r() * 8}%)`; bx.fillRect(i * 32 + (j % 2) * 16 + 1, j * 16 + 1, 30, 14); }
+  const bt = new THREE.CanvasTexture(bc); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.colorSpace = THREE.SRGBColorSpace;
+  flatP(quadUV(LIB.u0 - 3, LIB.u1 + 2, LIB.v1 + 0.2, LIB.v1 + 4.2), 0.098, mat('#ffffff', { map: bt, roughness: 0.9 }), 1.6);
+  flatP(quadUV(LIB.u0 - 3, LIB.u1 + 2, LIB.v1 + 4.2, LIB.v1 + 4.45), 0.1, curb);
+  // a pale stone footpath from the crossing to the map sign, on the car park side
+  flatP([o(A0, 4.6), o(B, 4.6), o(B, 6.4), o(A0, 6.4)], 0.088, mat('#a9aaa6', { roughness: 0.9 }));
+  // white squares where the cycle path crosses the road
+  for (const side of [-1.6, 1.6]) for (let k = -3; k <= 10; k += 1.2) { const c0 = o([A0[0] + u[0] * (7.6 + side), A0[1] + u[1] * (7.6 + side)], k);
+    const sq = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), mat('#f2f2ee')); sq.rotation.x = -Math.PI / 2; sq.position.set(c0[0], 0.1, c0[1]); scene.add(sq); }
+  // caged trees along the curb
+  const cage = mat('#1f2326', { metalness: 0.5 });
+  for (let uu = LIB.u0 - 1; uu <= LIB.u1 + 1; uu += 8) { const [tx, tz] = libW(uu, LIB.v1 + 3.4);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 4), cage); bar.position.set(tx + Math.cos(a) * 0.35, 0.9, tz + Math.sin(a) * 0.35); scene.add(bar); }
+    const tg = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 3.4, 6), bark); tr.position.y = 1.7; tg.add(tr);
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.06, len, 5), bark), tilt = 0.5 + r() * 0.4;
+      br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 3 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2); br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); tg.add(br); }
+    tg.position.set(tx, 0, tz); scene.add(shade(tg)); }
+  // bare trees, like the rest of the campus in winter
   for (let v = -40; v <= LIB.v1; v += 6.5) {
     const [px, pz] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 3, 6), bark); tr.position.y = 1.5; g.add(tr);
