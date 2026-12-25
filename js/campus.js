@@ -445,7 +445,7 @@ function furniture(scene) {
 }
 
 // the big white campus-map sign where you walk in from Vasagatan, past the crossing, beside the library
-const MAPSIGN = (() => { const d = [0.909, -0.413], r = [0.413, 0.909], c = [-83, 22]; return { d, p: [c[0] + d[0] * 4 + r[0] * 4.3, c[1] + d[1] * 4 + r[1] * 4.3], r }; })();
+const MAPSIGN = (() => { const d = [0.909, -0.413], r = [0.413, 0.909], c = [-83, 22]; return { d, p: [c[0] + d[0] * 2 + r[0] * 4.3, c[1] + d[1] * 2 + r[1] * 4.3], r }; })();
 function mapSign(scene, DATA) {
   const W = 1200, Hh = 900, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
   x.fillStyle = '#f7f7f5'; x.fillRect(0, 0, W, Hh);
@@ -698,6 +698,18 @@ const STYLES = {
     R(8.2, 10.0, 1.1, 1.3, '#dca54a'); G(8.28, 10.08, 0.94, 1.14);
   }),
 };
+// Eskilstuna: the new building's white panels with windows set in a staggered, checkerboard rhythm (seen in every photo)
+STYLES.checker = () => facadeTex(8, 40, (R, G) => {
+  R(0, 0, 8, 40, '#f1f1ee'); R(0, 0, 8, 0.5, '#8f9294');
+  G(0, 0.5, 8, 3.8); for (let i = 0; i <= 4; i++) R(i * 2, 0.5, 0.1, 3.8, '#2c3134');            // glass ground floor
+  for (let f = 1; f < 10; f++) { const y = 0.4 + f * 4; R(0, y - 0.12, 8, 0.12, '#d9dad7');
+    for (let i = 0; i < 4; i++) { const sh = ((f + i) % 2) * 0.9; R(i * 2 + 0.25 + sh * 0.5, y + 0.5, 1.0, 2.7, '#2b3236'); G(i * 2 + 0.32 + sh * 0.5, y + 0.57, 0.86, 2.56, f < 6); } }
+});
+// the older white building: plain white render, tall windows in light timber frames
+STYLES.whiteOld = () => facadeTex(4, H, (R, G) => {
+  R(0, 0, 4, H, '#f4f3ee'); R(0, 0, 4, 0.5, '#8f9294');
+  for (const y of [1.0, 4.9, 8.8]) { R(0.55, y - 0.1, 2.9, 3.1, '#b3864f'); G(0.65, y, 2.7, 2.9); R(1.95, y, 0.1, 2.9, '#b3864f'); R(0.65, y + 2.0, 2.7, 0.08, '#b3864f'); }
+});
 const facadeCache = {};
 export const facadeMat = k => facadeCache[k] ||= (() => {
   const t = STYLES[k]();
@@ -710,6 +722,8 @@ export function facadeStyle(b, x, z) {
     case '95150996': if (x < -45 && z < -30) return 'tRed'; if (x > 2) return 'uOrange'; return 'uWhite';
     case '1091932415': return z > 112 ? 'sodra' : 'rCream';
     case '92201504': return 'brick';
+    case '338071556': return 'checker';
+    case '219830779': return 'whiteOld';
   }
   return 'uWhite';
 }

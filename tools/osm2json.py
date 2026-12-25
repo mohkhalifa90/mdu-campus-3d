@@ -21,6 +21,9 @@ CAMPUS = {
     '95150996':   {'label': 'U · T', 'name': 'U and T Blocks · Rosenhill', 'floors': 3, 'nav': 'U'},
     '1091932415': {'label': 'R', 'name': 'R Block', 'floors': 3, 'nav': 'R'},
     '92201504':   {'label': 'Kårhuset', 'name': 'Kårhuset (student union house)', 'floors': 2},
+    # Eskilstuna: the new campus building in the Väpnaren block, and the older white building beside it
+    '338071556':  {'label': 'MDU', 'name': 'Campus Eskilstuna', 'floors': 9, 'nav': 'E'},
+    '219830779':  {'label': 'MDU', 'name': 'Campus Eskilstuna · older building', 'floors': 4},
 }
 
 def height(tags, area, wid):

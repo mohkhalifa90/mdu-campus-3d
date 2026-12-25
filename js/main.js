@@ -7,10 +7,18 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612251902';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
+// which campus: ?campus=eskilstuna, otherwise Västerås
+const CAMPUS_ID = new URLSearchParams(location.search).get('campus') === 'eskilstuna' ? 'eskilstuna' : 'vasteras';
+const VAS = CAMPUS_ID === 'vasteras';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 
 const canvas = document.getElementById('c');
+{ // campus switch and titles
+  const sw = document.getElementById('mCampus'); if (sw) { sw.textContent = VAS ? 'Eskilstuna →' : 'Västerås →'; sw.href = VAS ? '?campus=eskilstuna' : './'; }
+  const sub = document.querySelector('.brand span'); if (sub) sub.textContent = (VAS ? 'Västerås' : 'Eskilstuna') + ' · unofficial student project';
+  document.title = 'MDU Campus 3D · ' + (VAS ? 'Västerås' : 'Eskilstuna');
+}
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -148,7 +156,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/vasteras.json?v=202612251902')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612251902')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -166,7 +174,7 @@ async function build() {
   // roads and paths, one mesh per kind
   const byRoad = {};
   // the street through the campus square is paved stone, not asphalt
-  for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) r.t = 'plaza';
+  if (VAS) for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) r.t = 'plaza';
   for (const r of DATA.roads) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
   for (const k in byRoad) { const m = new THREE.Mesh(mergeGeometries(byRoad[k]), flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m); }
 
@@ -190,7 +198,7 @@ async function build() {
   // buildings: campus ones stay separate (to pick and label), the rest merge into one mesh
   const others = [], houseWalls = [], houseRoofs = [];
   const box = new THREE.Box3();
-  walls.push(libFootprint(), omegaFootprint());
+  if (VAS) walls.push(libFootprint(), omegaFootprint());
   for (const b of DATA.buildings) {
     if (b.id === '95150996') b.pts = trimU(b.pts);
     if (b.id === '1091932415') b.pts = trimR(b.pts);
@@ -206,7 +214,7 @@ async function build() {
       const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
       // put the label over the footprint's area-weighted centre, just above the roof
       const cen = centroid(b.pts);
-      labels.push({ el: addLabel(b.label, b.label.length <= 5 ? 'big' : '', b), pos: new THREE.Vector3(cen[0], b.h + 3, cen[1]) });
+      if (b.id !== '219830779') labels.push({ el: addLabel(b.label, b.label.length <= 5 ? 'big' : '', b), pos: new THREE.Vector3(cen[0], b.h + 3, cen[1]) });
     } else {
       b.area = Math.abs(b.pts.reduce((s, p, i) => { const q = b.pts[(i + 1) % b.pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
       if (isHouse(b)) { houseWalls.push(g); houseRoofs.push(gableRoof(b, b.h)); } else others.push(g);
@@ -227,7 +235,7 @@ async function build() {
     hm.castShadow = hm.receiveShadow = true; hm.userData = { generic: true }; scene.add(hm); pickables.push(hm);
   }
   // hand-made campus details from the site photos
-  for (const L of addCampus(scene, DATA, { inPoly, rnd })) labels.push({ el: addLabel(L.text, ''), pos: L.pos });
+  if (VAS) for (const L of addCampus(scene, DATA, { inPoly, rnd })) labels.push({ el: addLabel(L.text, ''), pos: L.pos });
   box.getCenter(CAMPUS_CENTER); CAMPUS_CENTER.y = 0;
 
   // bus stops (one label per name)
