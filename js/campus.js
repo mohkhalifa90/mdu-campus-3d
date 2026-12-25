@@ -414,10 +414,6 @@ function furniture(scene) {
     bench(scene, C[0] + A[0] * t + B[0] * 9.5, C[1] + A[1] * t + B[1] * 9.5, face(-B[0], -B[1]), true);
   }
   for (const s2 of [-1, 1]) bench(scene, C[0] + A[0] * s2 * 12, C[1] + A[1] * s2 * 12, face(-A[0] * s2, -A[1] * s2), true);
-  // a row along the beech hedge across the square from R, well away from the R entrance
-  const hedge = mat('#7a4330', { roughness: 1 });
-  for (const z of [0, 7, 14, 21]) bench(scene, -9.5 + z * 0.1, z, face(-0.95, 0.3), true);
-  const hg = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 26), hedge); hg.position.set(-7.2, 0.6, 10.5); hg.rotation.y = 0.1; hg.castShadow = hg.receiveShadow = true; scene.add(hg);
   // wooden benches beside the walk to the Hus T/U entrance, facing the walk
   const O = [-36.5, -48], X = [0.929, -0.37], Z = [0.37, 0.929];
   for (const [lx, lz] of [[12.5, 10], [12.5, 13.5], [12.5, 17]]) bench(scene, O[0] + X[0] * lx + Z[0] * lz, O[1] + X[1] * lx + Z[1] * lz, face(-X[0], -X[1]));
@@ -563,10 +559,27 @@ function restaurantTerrace(scene) {
 }
 function planterAt(scene, x, z) { const g = new THREE.Group(); planter(g, 0, 0); g.position.set(x, 0, z); scene.add(shade(g)); }
 
+// along R's front under the bridge: a low planted strip in the ground (no benches) and bike racks
+function rFrontPlanting(scene, R, inPoly) {
+  const P = R.pts, shrub = mat('#6b4a36', { roughness: 1 }), soil = mat('#4b3b30', { roughness: 1 }), steel = mat('#9aa0a4', { metalness: 0.6 });
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (L < 3 || mz < -8 || mz > 32 || mx > 16) continue;
+    let nx = dz / L, nz = -dx / L; if (inPoly(mx + nx * 0.15, mz + nz * 0.15, P)) { nx = -nx; nz = -nz; }
+    const ry = -Math.atan2(dz, dx), o = 1.6;
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(L - 1, 0.12, 1.4), soil); bed.position.set(mx + nx * o, 0.06, mz + nz * o); bed.rotation.y = ry; scene.add(bed);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(L - 1.4, 0.5, 0.9), shrub); h.position.set(mx + nx * o, 0.37, mz + nz * o); h.rotation.y = ry; h.castShadow = true; scene.add(h);
+    if (L > 6) for (let t = -L / 2 + 2; t < L / 2 - 1.5; t += 1.2) {             // a row of bike hoops in front of the strip
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 12, Math.PI), steel);
+      hoop.position.set(mx + dx / L * t + nx * 3.4, 0, mz + dz / L * t + nz * 3.4); hoop.rotation.y = ry + Math.PI / 2; scene.add(hoop);
+    }
+  }
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
   library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
-  if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); }
+  if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
   return [
     { text: 'Library', pos: new THREE.Vector3(...[libW(0.75, 0.25)].map(([x, z]) => [x, 19, z])[0]) },
