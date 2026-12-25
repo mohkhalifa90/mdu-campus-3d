@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260019';
-import { addEskilstuna } from './eskilstuna.js?v=202612260019';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260030';
+import { addEskilstuna } from './eskilstuna.js?v=202612260030';
 
+const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
 const CAMPUS_ID = new URLSearchParams(location.search).get('campus') === 'eskilstuna' ? 'eskilstuna' : 'vasteras';
@@ -157,7 +158,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260019')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260030')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -381,7 +382,7 @@ function showCard(b) {
     ? `Mälardalen University · ${b.floors} floors${b.nav ? ' · rooms, routes and floor plans in Campus Navigator' : ''}`
     : 'Building (from OpenStreetMap)';
   const a = document.getElementById('cardNav');
-  a.hidden = !b.nav; if (b.nav) a.href = NAV_URL + '#map';
+  a.hidden = !(SHOW_NAV && b.nav); if (SHOW_NAV && b.nav) a.href = NAV_URL + '#map';
   card.hidden = false;
 }
 document.getElementById('cardX').onclick = () => card.hidden = true;
