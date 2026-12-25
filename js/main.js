@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { wallColor, isHouse, gableRoof, addCampus } from './campus.js';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -49,14 +50,16 @@ function windowTexture(base, frame, glass, cols = 1, rows = 1) {
   return t;
 }
 const MAT = {
-  campusWall: new THREE.MeshStandardMaterial({ map: windowTexture('#f3ede6', '#d9cfc4', ['#8fb3cf', '#4d6f8c']), roughness: 0.75 }),
-  campusRoof: new THREE.MeshStandardMaterial({ color: '#c9c3bb', roughness: 0.9 }),
+  campusWall: new THREE.MeshStandardMaterial({ map: windowTexture('#ffffff', '#c8a46a', ['#ffd79a', '#c98a3c']), vertexColors: true, roughness: 0.75, emissive: '#3a2408', emissiveIntensity: 0.25 }),
+  campusRoof: new THREE.MeshStandardMaterial({ color: '#4a5056', roughness: 0.9 }),
+  houseWall: new THREE.MeshStandardMaterial({ map: windowTexture('#e9cf7e', '#f7f2e6', ['#8aa0ae', '#55697a']), roughness: 0.85 }),
+  houseRoof: new THREE.MeshStandardMaterial({ color: '#a8432f', roughness: 0.9 }),
   wall: new THREE.MeshStandardMaterial({ map: windowTexture('#e3ddd4', '#cfc7bc', ['#a7bccc', '#6d8496']), roughness: 0.85 }),
   roof: new THREE.MeshStandardMaterial({ color: '#a9a29a', roughness: 0.95 }),
   hover: new THREE.MeshStandardMaterial({ color: '#F25A0C', roughness: 0.6, emissive: '#5a1d00' }),
 };
 const flat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1, side: THREE.DoubleSide });
-const AREA = { campus: ['#efe5d7', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#7fb9e6', 0.05] };
+const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#7fb9e6', 0.05] };
 const ROAD = {
   secondary: ['#6b7079', 0.08], primary: ['#6b7079', 0.08], tertiary: ['#737882', 0.08], residential: ['#80858d', 0.08],
   unclassified: ['#80858d', 0.08], service: ['#8d9198', 0.075], living_street: ['#8d9198', 0.075],
@@ -121,13 +124,16 @@ async function build() {
   for (const k in byRoad) { const m = new THREE.Mesh(mergeGeometries(byRoad[k]), flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m); }
 
   // buildings: campus ones stay separate (to pick and label), the rest merge into one mesh
-  const others = [];
+  const others = [], houseWalls = [], houseRoofs = [];
   const box = new THREE.Box3();
   for (const b of DATA.buildings) {
     const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: b.h, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
     walls.push(b.pts);
     if (b.campus) {
+      const P = g.attributes.position, cols = new Float32Array(P.count * 3), cc = new THREE.Color();
+      for (let i = 0; i < P.count; i++) { cc.set(wallColor(b, P.getX(i), P.getZ(i)) || '#f2efe8'); cc.toArray(cols, i * 3); }
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       const m = new THREE.Mesh(g, [MAT.campusRoof, MAT.campusWall]);
       m.castShadow = m.receiveShadow = true; m.userData = b; scene.add(m); pickables.push(m);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: '#F25A0C', transparent: true, opacity: 0.55 }));
@@ -137,7 +143,10 @@ async function build() {
       // put the label over the footprint's area-weighted centre, just above the roof
       const cen = centroid(b.pts);
       labels.push({ el: addLabel(b.label, b.label.length <= 5 ? 'big' : '', b), pos: new THREE.Vector3(cen[0], b.h + 3, cen[1]) });
-    } else others.push(g);
+    } else {
+      b.area = Math.abs(b.pts.reduce((s, p, i) => { const q = b.pts[(i + 1) % b.pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+      if (isHouse(b)) { houseWalls.push(g); houseRoofs.push(gableRoof(b, b.h)); } else others.push(g);
+    }
   }
   // ExtrudeGeometry keeps caps (group 0) and sides (group 1) apart: split them so roofs and walls get their own material
   const roofs = [], sides = [];
@@ -146,6 +155,15 @@ async function build() {
     const om = new THREE.Mesh(mergeGeometries(list), mat);
     om.castShadow = om.receiveShadow = true; om.userData = { generic: true }; scene.add(om); pickables.push(om);
   }
+  // houses: yellow walls (sides only) and red gable roofs
+  const hw = []; for (const g of houseWalls) for (const gr of g.groups) if (gr.materialIndex === 1) hw.push(slice(g, gr.start, gr.count));
+  for (const [list, mat] of [[hw, MAT.houseWall], [houseRoofs.map(g => g.index ? g.toNonIndexed() : g), MAT.houseRoof]]) {
+    if (!list.length) continue;
+    const hm = new THREE.Mesh(mergeGeometries(list.map(g => { g = g.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k); return g; })), mat);
+    hm.castShadow = hm.receiveShadow = true; hm.userData = { generic: true }; scene.add(hm); pickables.push(hm);
+  }
+  // hand-made campus details from the site photos
+  for (const L of addCampus(scene, DATA, { inPoly, rnd })) labels.push({ el: addLabel(L.text, ''), pos: L.pos });
   box.getCenter(CAMPUS_CENTER); CAMPUS_CENTER.y = 0;
 
   // bus stops (one label per name)
@@ -387,4 +405,4 @@ build().then(() => {
   document.getElementById('loading').textContent = 'Could not load the campus: ' + err.message;
   console.error(err);
 });
-window.__campus = { scene, camera, setMode, showCard, get mode() { return mode; } };
+window.__campus = { scene, camera, orbit, setMode, showCard, get mode() { return mode; } };
