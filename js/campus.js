@@ -374,9 +374,9 @@ function eaves(scene, b, inPoly) {
   const m = mat('#3a4044'), P = b.pts;
   for (let i = 0; i < P.length; i++) {
     const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < 1.5) continue;
-    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (mz > 112) continue;
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, sod = mz > 112;
     let nx = dz / L, nz = -dx / L; if (inPoly(mx + nx * 0.15, mz + nz * 0.15, P)) { nx = -nx; nz = -nz; }
-    for (const [y, d] of [[5.55, 1.3], [b.h + 0.15, 1.0]]) {
+    for (const [y, d] of [[sod ? 8.75 : 5.55, 1.3], [b.h + 0.15, 1.0]]) {
       const e = new THREE.Mesh(new THREE.BoxGeometry(L + d, 0.3, d), m);
       e.position.set(mx + nx * d / 2, y, mz + nz * d / 2); e.rotation.y = -Math.atan2(dz, dx); e.castShadow = true; scene.add(e);
     }
@@ -497,10 +497,46 @@ function busShelters(scene, DATA) {
   }
 }
 
+// Södra huset: tall yellow-framed glass bays rising above the roof, the wordmark on the front towards the campus,
+// a timber entrance canopy with a glass roof and its totem
+function sodra(scene, b, inPoly) {
+  const P = b.pts, yel = mat('#dca54a'), gl = WARM_GLASS(), cap = mat('#3a4044');
+  let front = null;
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (mz < 112 || L < 12) continue;
+    let nx = dz / L, nz = -dx / L; if (inPoly(mx + nx * 0.15, mz + nz * 0.15, P)) { nx = -nx; nz = -nz; }
+    const ry = Math.atan2(nx, nz);
+    for (let t = 6; t < L - 4; t += 13) {                                    // glass bays
+      const g = new THREE.Group(); const bw = t % 26 < 13 ? 4.2 : 3.2, top = b.h + (bw > 4 ? 2.2 : 1.2);
+      box(bw, top - 8.9, 1.3, gl, 0, 8.9 + (top - 8.9) / 2, 0.55, g);
+      for (const sx of [-bw / 2, -bw / 6, bw / 6, bw / 2]) box(0.14, top - 8.9, 1.35, yel, sx, 8.9 + (top - 8.9) / 2, 0.55, g);
+      for (let y = 8.9; y <= top; y += 1.15) box(bw + 0.1, 0.12, 1.35, yel, 0, y, 0.55, g);
+      box(bw + 0.4, 0.3, 1.8, cap, 0, top + 0.15, 0.55, g);
+      g.position.set(p[0] + dx / L * t, 0, p[1] + dz / L * t); g.rotation.y = ry; scene.add(shade(g));
+    }
+    if (nz < -0.3 && (!front || L > front.L)) front = { p, dx, dz, L, nx, nz, ry };
+  }
+  if (!front) return;
+  const { p, dx, dz, L, nx, nz, ry } = front, at = t => [p[0] + dx / L * t, p[1] + dz / L * t];
+  // wordmark high on the front
+  const tex = new THREE.CanvasTexture(logoCanvas(1024, 512)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const lg = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.5), glow(new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.3 }), 0.3, 1.3));
+  const [lx, lz] = at(L * 0.3); lg.position.set(lx + nx * 0.12, b.h - 2.3, lz + nz * 0.12); lg.rotation.y = ry; scene.add(lg);
+  // entrance canopy: light timber posts, glass roof on a dark frame
+  const g = new THREE.Group(), wood = mat('#c99a63', { roughness: 0.7 }), dark = mat('#2c3134');
+  for (const sx of [-3, 3]) { box(0.35, 3.2, 0.35, wood, sx, 1.6, 4.2, g); box(0.4, 0.3, 0.4, mat('#9c9d99'), sx, 0.15, 4.2, g); }
+  box(6.8, 0.3, 0.35, wood, 0, 3.3, 4.2, g); for (const sx of [-3, 0, 3]) box(0.2, 0.25, 4.4, wood, sx, 3.45, 2.1, g);
+  box(7.2, 0.08, 4.8, new THREE.MeshStandardMaterial({ color: '#cfe0e4', transparent: true, opacity: 0.45 }), 0, 3.62, 2.1, g); box(7.3, 0.12, 0.12, dark, 0, 3.6, 4.5, g);
+  box(3.2, 2.6, 0.2, WARM_GLASS(), 0, 1.3, 0.15, g);
+  totem(g, ['Södra huset'], 4.5, 5.5);
+  const [ex, ez] = at(L * 0.62); g.position.set(ex, 0, ez); g.rotation.y = ry; scene.add(shade(g));
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
   library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA);
   const R = DATA.buildings.find(b => b.id === '1091932415');
-  if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); }
+  if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
   return [
     { text: 'Library', pos: new THREE.Vector3(...[libW(0.75, 0.25)].map(([x, z]) => [x, 19, z])[0]) },
@@ -572,10 +608,14 @@ const STYLES = {
     x.fillStyle = '#d9a347'; x.beginPath(); x.arc(4.6 * PX, 11.1 * PX, 0.6 * PX, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#6a5a44'; x.beginPath(); x.arc(4.6 * PX, 11.1 * PX, 0.45 * PX, 0, Math.PI * 2); x.fill();
   }),
-  // Södra huset: white and new, big dark windows in a grid
-  sodra: () => facadeTex(4, H, (R, G) => {
-    R(0, 0, 4, H, '#f6f6f4'); R(0, 0, 4, 0.4, '#8f9294');
-    for (const y of [0.8, 4.3, 7.6, 10.8]) { R(0.4, y - 0.08, 3.2, 2.4, '#33393d'); G(0.48, y, 3.04, 2.24, false); }
+  // Södra huset: two storeys of yellow-framed glass with a white boarded band between, a dark eave, cream render above
+  sodra: () => facadeTex(10.5, H, (R, G, x) => {
+    R(0, 0, 10.5, H, '#efe8d8'); R(0, 0, 10.5, 0.4, '#9a9b97');
+    for (const [y0, hh] of [[0.4, 3.5], [4.9, 3.5]]) { G(0, y0, 10.5, hh); for (let i = 0; i <= 6; i++) R(i * 1.75, y0, 0.13, hh, '#dca54a'); R(0, y0 + hh - 0.1, 10.5, 0.12, '#dca54a'); R(0, y0 + 1.2, 10.5, 0.1, '#dca54a'); }
+    R(0, 3.9, 10.5, 1.0, '#f6f6f3'); x.fillStyle = '#d6d7d3'; for (let y = 3.95; y < 4.9; y += 0.16) x.fillRect(0, y * PX, 10.5 * PX, 1);
+    R(0, 8.4, 10.5, 0.5, '#3a4044');
+    x.fillStyle = '#dca54a'; x.beginPath(); x.arc(5.2 * PX, 10.6 * PX, 0.55 * PX, 0, 7); x.fill(); x.fillStyle = '#6a5a44'; x.beginPath(); x.arc(5.2 * PX, 10.6 * PX, 0.42 * PX, 0, 7); x.fill();
+    R(8.2, 10.0, 1.1, 1.3, '#dca54a'); G(8.28, 10.08, 0.94, 1.14);
   }),
 };
 const facadeCache = {};
