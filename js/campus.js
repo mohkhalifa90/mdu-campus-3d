@@ -370,7 +370,7 @@ function lanterns(scene, rPts, inPoly, h) {
 
 // beech hedges (rust brown in winter) round the car parks, with green EV chargers inside
 function parking(scene, areas, rnd, inPoly) {
-  const hedgeM = mat('#4d7a35', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
+  const hedgeM = mat('#7a4330', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
   for (const a of areas) if (a.k === 'parking') {
     const P = a.pts;
     for (let i = 0; i < P.length; i++) {

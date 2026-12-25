@@ -49,3 +49,5 @@ button{font:inherit;cursor:pointer}
 
 .modes a.camp{display:flex;align-items:center;padding:8px 12px;border-radius:10px;font-weight:700;color:inherit;text-decoration:none;border-left:1px solid var(--line)}
 .modes a.camp:hover{background:rgba(0,0,0,.06)}
+
+body.video .top,body.video .help,body.video .foot,body.video .card,body.video .joy{display:none!important}

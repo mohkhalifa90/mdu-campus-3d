@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612252326';
-import { addEskilstuna } from './eskilstuna.js?v=202612252326';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612252341';
+import { addEskilstuna } from './eskilstuna.js?v=202612252341';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -157,7 +157,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612252326')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612252341')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -175,9 +175,13 @@ async function build() {
   // roads and paths, one mesh per kind
   const byRoad = {};
   // the street through the campus square is paved stone, not asphalt
-  if (VAS) for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) r.t = 'plaza';
+  if (VAS) for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) { r.t = 'plaza'; r.w = 9; }
   for (const r of DATA.roads) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
-  for (const k in byRoad) { const m = new THREE.Mesh(mergeGeometries(byRoad[k]), flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m); }
+  for (const k in byRoad) {
+    const geo = mergeGeometries(byRoad[k]);
+    if (k === 'plaza') { const P = geo.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getX(i); uv[i * 2 + 1] = P.getZ(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    const m = new THREE.Mesh(geo, k === 'plaza' ? pavingMat() : flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m);   // the walk through the campus is paved like the square
+  }
 
   // zebra crossings where a footway or cycle path meets a street (white bars along the traffic, side by side across the road)
   const CAR = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified']), WALK = new Set(['footway', 'cycleway', 'path', 'pedestrian']);
@@ -281,7 +285,7 @@ async function build() {
   const crownM = new THREE.InstancedMesh(mergeGeometries(cg), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), spots.length);
   const cc = new THREE.Color();
   spots.forEach(([x, z, s], i) => { trunks.getMatrixAt(i, M); crownM.setMatrixAt(i, M); cc.setHSL(0.24 + rnd() * 0.06, 0.45 + rnd() * 0.15, 0.27 + rnd() * 0.08); crownM.setColorAt(i, cc); });
-  crownM.castShadow = crownM.receiveShadow = true; crowns.add(crownM);
+  crownM.castShadow = crownM.receiveShadow = true; if (!VAS) crowns.add(crownM);   // Västerås keeps its bare trees, as in the photos
   trunks.castShadow = crowns.castShadow = true; scene.add(trunks, crowns);
 
   // street lamps with flat disc heads along the campus walks and the square
@@ -495,7 +499,10 @@ function walkStep(dt) {
   else if (!insideBuilding(p.x + dx, p.z)) p.x += dx;
   else if (!insideBuilding(p.x, p.z + dz)) p.z += dz;
 }
+const VIDEO = new URLSearchParams(location.search).has('video');   // for filming: no UI, frames drawn on request
+if (VIDEO) document.body.classList.add('video');
 function loop() {
+  if (VIDEO && window.__pause) return requestAnimationFrame(loop);
   const dt = Math.min(0.05, clock.getDelta());
   if (mode === 'fly') orbit.update(); else walkStep(dt);
   renderer.render(scene, camera);
@@ -511,3 +518,4 @@ build().then(() => {
   console.error(err);
 });
 window.__campus = { scene, camera, orbit, setMode, showCard, get mode() { return mode; } };
+window.__shot = (p, t, fov = 55) => { camera.fov = fov; camera.position.set(...p); camera.lookAt(...t); camera.updateProjectionMatrix(); renderer.render(scene, camera); return canvas.toDataURL('image/jpeg', 0.92); };
