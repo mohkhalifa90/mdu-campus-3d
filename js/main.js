@@ -250,7 +250,7 @@ async function build() {
     for (let k = 0; k < 2; k++) { const b2 = a + (k ? 0.6 : -0.6); limb(ex, ey, ez, ex + Math.cos(b2) * 1.1, ey + 0.9 + tr() * 0.6, ez + Math.sin(b2) * 1.1, 0.04, 0.015); }
   }
   const treeG = mergeGeometries(parts);
-  const NO_TREES = [[-38, -38, 15], [-2, 40, 13], [8, -18, 10], [4, 74, 14]];    // entrances, bridge foot, Omega
+  const NO_TREES = [[-22, -38, 13], [-38, -38, 15], [-2, 40, 13], [8, -18, 10], [4, 74, 14]];    // entrances, bridge foot, Omega
   const spots = [];
   for (const a of DATA.areas) if (a.k === 'park' || a.k === 'campus') {
     const xs = a.pts.map(p => p[0]), zs = a.pts.map(p => p[1]);

@@ -539,8 +539,32 @@ function sodra(scene, b, inPoly) {
   const [ex, ez] = at(L * 0.62); g.position.set(ex, 0, ez); g.rotation.y = ry; scene.add(shade(g));
 }
 
+// the restaurant terrace along white U on the square: raised on a stone wall, wide steps, wooden tables,
+// the white sculpture by the steps, steel benches and heather bowls below on the square
+function restaurantTerrace(scene) {
+  const A = [-23, -53], U = [0.377, 0.925], N = [-0.925, 0.377], ry = Math.atan2(N[0], N[1]);
+  const at = (t, o) => [A[0] + U[0] * t + N[0] * o, A[1] + U[1] * t + N[1] * o];
+  const g = new THREE.Group(), stone = mat('#a7a59f'), deck = mat('#8a7f74', { roughness: 0.9 }), Hh = 0.9, L = 26, D = 6.5;
+  // local frame: x along the facade, z out onto the square
+  box(L, Hh, D, [stone, stone, deck, stone, stone, stone], L / 2, Hh / 2, D / 2, g);
+  for (const sx of [6, 19]) for (let i = 0; i < 4; i++) box(5, Hh - i * 0.225, 0.4, stone, sx, (Hh - i * 0.225) / 2, D + 0.2 + i * 0.4, g);   // wide steps
+  box(L, 0.05, 0.05, mat('#9aa0a4', { metalness: 0.6 }), L / 2, Hh + 1.0, D - 0.1, g);                                 // rail
+  for (let x = 0.5; x < L; x += 2.5) if (Math.abs(x - 6) > 3 && Math.abs(x - 19) > 3) box(0.05, 1.0, 0.05, mat('#9aa0a4', { metalness: 0.6 }), x, Hh + 0.5, D - 0.1, g);
+  g.position.set(A[0], 0, A[1]); g.rotation.y = Math.atan2(U[0], U[1]) - Math.PI / 2;
+  scene.add(shade(g));
+  // tables on the terrace
+  for (let i = 0; i < 6; i++) for (const o of [2.2, 4.6]) { const [x, z] = at(2.5 + i * 4.2, o); const t = new THREE.Group(); scene.add(t); picnic(t, 0, 0, ry + Math.PI / 2); t.position.set(x, Hh, z); }
+  // the white sculpture by the steps
+  const sc = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), mat('#f4f4f2', { roughness: 0.3 })); sc.scale.set(1, 1.5, 1);
+  const [sx, sz] = at(12.5, D - 0.8); sc.position.set(sx, Hh + 0.8, sz); sc.castShadow = true; scene.add(sc);
+  // steel benches on the square in front, backs to the terrace, and heather bowls
+  for (const t of [2, 12.5, 24]) { const [x, z] = at(t, D + 2.6); bench(scene, x, z, ry, true); }
+  for (const t of [3.2, 9, 16, 22]) { const [x, z] = at(t, D + 0.9); planterAt(scene, x, z); }
+}
+function planterAt(scene, x, z) { const g = new THREE.Group(); planter(g, 0, 0); g.position.set(x, 0, z); scene.add(shade(g)); }
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
