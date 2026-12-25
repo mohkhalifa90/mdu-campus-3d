@@ -427,6 +427,7 @@ function furniture(scene) {
 }
 
 // the big white campus-map sign where you walk in from Vasagatan, past the crossing, beside the library
+const MAPSIGN = (() => { const d = [0.909, -0.413], r = [0.413, 0.909], c = [-83, 22]; return { d, p: [c[0] + d[0] * 4 + r[0] * 4.3, c[1] + d[1] * 4 + r[1] * 4.3], r }; })();
 function mapSign(scene, DATA) {
   const W = 1200, Hh = 900, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
   x.fillStyle = '#f7f7f5'; x.fillRect(0, 0, W, Hh);
@@ -447,15 +448,19 @@ function mapSign(scene, DATA) {
   for (const r of DATA.roads) { x.lineWidth = Math.max(3, r.w * 1.2); x.beginPath(); r.pts.forEach((p, i) => { const [a, b] = P(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); }
   for (const b of DATA.buildings) poly(b.pts, b.campus ? '#d9442f' : '#a9b1b5');
   x.restore();
-  x.fillStyle = '#d9442f'; x.beginPath(); const [hx, hy] = P([-39, 4]); x.arc(hx, hy, 10, 0, 7); x.fill(); x.font = '700 18px Arial'; x.fillText('Du är här', hx + 14, hy + 6);
+  x.fillStyle = '#d9442f'; x.beginPath(); const [hx, hy] = P(MAPSIGN.p); x.arc(hx, hy, 10, 0, 7); x.fill(); x.font = '700 18px Arial'; x.fillText('Du är här', hx + 14, hy + 6);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const g = new THREE.Group(), white = mat('#f4f4f2'), face = glow(mat('#ffffff', { map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.05 }), 0.05, 0.6);
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.95, 0.9), [white, white, white, white, face, face]); body.position.y = 0.55 + 0.98; g.add(body);
   box2(g, 2.7, 0.55, 1.0, mat('#9c9d99'), 0, 0.27, 0);
   box2(g, 2.62, 0.06, 0.92, mat('#2c3134'), 0, 2.52, 0);
   for (const dx of [-0.8, 0.7]) box2(g, 0.35, 0.25, 0.3, mat('#2c3134'), dx, 2.67, 0);      // the lamps on top
-  g.position.set(-39, 0, 4); g.rotation.y = 0.2;
+  // just past the cycle path you cross coming in from Vasagatan, on the right of the walk, facing the people walking in
+  g.position.set(MAPSIGN.p[0], 0, MAPSIGN.p[1]); g.rotation.y = Math.atan2(-MAPSIGN.d[0], -MAPSIGN.d[1]);
   scene.add(shade(g));
+  const [lx, lz] = [MAPSIGN.p[0] - MAPSIGN.r[0] * 1.9 + MAPSIGN.d[0] * 0.3, MAPSIGN.p[1] - MAPSIGN.r[1] * 1.9 + MAPSIGN.d[1] * 0.3];   // the lamp post right beside it
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6), mat('#b9bec2', { metalness: 0.6, roughness: 0.4 })); pole.position.set(lx, 2.3, lz); scene.add(pole);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.15, 0.22, 16), glow(mat('#d9dcdf', { emissive: '#ffd59a', emissiveIntensity: 0.1 }), 0.1, 2.2)); head.position.set(lx, 4.7, lz); scene.add(head);
 }
 const box2 = (g, w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, g);
 
