@@ -311,14 +311,15 @@ function omega(scene) {
   x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#d9dad6'; for (let i = 0; i < 64; i += 6) x.fillRect(0, i, 256, 1);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 3); t.colorSpace = THREE.SRGBColorSpace;
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 48), mat('#ffffff', { map: t })); wall.position.y = H / 2; g.add(wall);
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6, R + 0.6, 0.5, 48), mat('#3e4549')); roof.position.y = H + 0.25; g.add(roof);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.7, R + 0.7, 0.35, 48), mat('#5d666c', { metalness: 0.4 })); roof.position.y = H + 0.18; g.add(roof);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(R + 0.7, 2.2, 48, 1, true), mat('#7c868c', { metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide })); cone.position.y = H + 1.45; g.add(cone);   // standing-seam metal roof
   const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.6, 48), mat('#b9bcbc')); ring.position.y = 0.3; g.add(ring);
   // entrance bay facing the R entrance across the lawn (north-west)
   const bay = new THREE.Group(); const yel = mat('#e9b23a'), gl = WARM_GLASS();
   box(5, 5.2, 1.2, gl, 0, 2.6, 0, bay);
   for (const dx of [-2.5, -0.8, 0.8, 2.5]) box(0.25, 5.2, 1.3, yel, dx, 2.6, 0, bay);
   for (const y of [0.1, 2.6, 5.2]) box(5.2, 0.25, 1.3, yel, 0, y, 0, bay);
-  for (let i = 0; i < 3; i++) box(5.4 + i, 0.25, 1.2, mat('#5c6267'), 0, 0.12 + i * 0.0, 1.2 + i * 1.1, bay);
+  for (let i = 0; i < 4; i++) box(9 - i * 1.4, 0.22, 1.0, mat('#55595c'), 0, 0.11 + (3 - i) * 0.22, 1.3 + i * 0.95 - 0.95 * 3 + 2.85, bay);   // wide fanned steps
   const ang = Math.atan2(-0.6, -0.8);                                   // direction to the entrance canopy
   bay.position.set(Math.sin(ang) * (R - 0.2), 0, Math.cos(ang) * (R - 0.2)); bay.rotation.y = ang; g.add(bay);
   g.position.set(OMEGA.c[0], 0, OMEGA.c[1]);
@@ -327,7 +328,7 @@ function omega(scene) {
 
 // lawn between the R entrance and Omega
 function lawn(scene) {
-  const P = [[2, 46], [9, 56], [6, 63], [-6, 64], [-14, 58], [-13, 48]];
+  const P = [[-7, 46], [-3, 58], [-6, 64], [-16, 61], [-17, 48]];
   const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.06, 0);
   const m = new THREE.Mesh(g, mat('#6f9a4c', { roughness: 1 })); m.receiveShadow = true; scene.add(m);
 }
@@ -397,8 +398,9 @@ function bench(scene, x, z, ry, metal = false) {
   g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
 }
 function picnic(scene, x, z, ry) {
-  const g = new THREE.Group(), steel = mat('#2e3337', { metalness: 0.5 }), top = mat('#2b2a29');
-  box(2, 0.06, 0.8, top, 0, 0.75, 0, g); box(2, 0.05, 0.3, top, 0, 0.45, 0.65, g); box(2, 0.05, 0.3, top, 0, 0.45, -0.65, g);
+  const g = new THREE.Group(), steel = mat('#5a3d28'), top = mat('#9a6a42', { roughness: 0.75 });
+  box(1.8, 0.06, 0.8, top, 0, 0.75, 0, g); box(1.8, 0.05, 0.3, top, 0, 0.45, 0.65, g); box(1.8, 0.05, 0.3, top, 0, 0.45, -0.65, g);
+  for (const sz of [-0.8, 0.8]) { const bk = box(1.8, 0.28, 0.05, top, 0, 0.75, sz, g); bk.rotation.x = sz * 0.12; }
   for (const sx of [-0.8, 0.8]) { box(0.06, 0.75, 0.06, steel, sx, 0.37, 0, g); box(0.06, 0.06, 1.6, steel, sx, 0.4, 0, g); }
   g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
 }
@@ -420,7 +422,11 @@ function furniture(scene) {
   const O = [-36.5, -48], X = [0.929, -0.37], Z = [0.37, 0.929];
   for (const [lx, lz] of [[12.5, 10], [12.5, 13.5], [12.5, 17]]) bench(scene, O[0] + X[0] * lx + Z[0] * lz, O[1] + X[1] * lx + Z[1] * lz, face(-X[0], -X[1]));
   // picnic tables on the paving beside the R lawn (as in the photos), bins
-  for (const [x, z] of [[-18, 50], [-19, 56], [-17, 62]]) picnic(scene, x, z, -1.15);
+  // the cafeteria terrace between R and Omega: rows of wooden tables with benches
+  const U = [0.45, 0.89], N = [-0.89, 0.45], base = [4.2, 47];                      // along R's west face, and outwards
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { if (i === 4 && j === 0) continue; picnic(scene, base[0] + U[0] * i * 3.3 + N[0] * (2.6 + j * 3), base[1] + U[1] * i * 3.3 + N[1] * (2.6 + j * 3), Math.atan2(U[0], U[1]) + (j % 2 ? 0.25 : -0.15)); }
+  // wooden benches along the path to Södra huset
+  for (const [x, z, r] of [[2, 112, 2.0], [-4, 104, 2.0]]) bench(scene, x, z, r);
   for (const [x, z] of [[-30, 8], [-20, 33], [-16, 47], [-24, -37]]) bin(scene, x, z);
 }
 
