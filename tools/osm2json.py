@@ -22,8 +22,7 @@ CAMPUS = {
     '1091932415': {'label': 'R', 'name': 'R Block', 'floors': 3, 'nav': 'R'},
     '92201504':   {'label': 'Kårhuset', 'name': 'Kårhuset (student union house)', 'floors': 2},
     # Eskilstuna: the new campus building in the Väpnaren block, and the older white building beside it
-    '338071556':  {'label': 'MDU', 'name': 'Campus Eskilstuna', 'floors': 9, 'nav': 'E'},
-    '219830779':  {'label': 'MDU', 'name': 'Campus Eskilstuna · older building', 'floors': 4},
+    '1230822775': {'label': 'MDU', 'name': 'Campus Eskilstuna', 'floors': 4, 'nav': 'E'},
 }
 
 def height(tags, area, wid):
@@ -69,6 +68,34 @@ for w in root.findall('way'):
         elif tags.get('leisure') in ('pitch', 'stadium', 'track', 'sports_centre'): kind = 'pitch'
         elif tags.get('leisure') == 'playground': kind = 'park'
         if kind: out['areas'].append({'k': kind, 'pts': pts[:-1], 'name': tags.get('name')})
+# multipolygon relations (the river, some big buildings): join their outer ways into closed rings
+WAYS = {w.get('id'): [n.get('ref') for n in w.findall('nd')] for w in root.findall('way')}
+def rings(refs_list):
+    segs = [r[:] for r in refs_list if r]; out_r = []
+    while segs:
+        ring = segs.pop(0)
+        changed = True
+        while ring[0] != ring[-1] and changed:
+            changed = False
+            for i, sg in enumerate(segs):
+                if sg[0] == ring[-1]: ring += sg[1:]
+                elif sg[-1] == ring[-1]: ring += sg[::-1][1:]
+                elif sg[-1] == ring[0]: ring = sg[:-1] + ring
+                elif sg[0] == ring[0]: ring = sg[::-1][:-1] + ring
+                else: continue
+                segs.pop(i); changed = True; break
+        pts = [P[r] for r in ring if r in P]
+        if len(pts) > 3: out_r.append(pts[:-1] if ring[0] == ring[-1] else pts)
+    return out_r
+for rel in root.findall('relation'):
+    tags = {t.get('k'): t.get('v') for t in rel.findall('tag')}
+    if tags.get('type') != 'multipolygon': continue
+    outers = [WAYS.get(m.get('ref')) for m in rel.findall('member') if m.get('type') == 'way' and m.get('role') in ('outer', '')]
+    for ring in rings([o for o in outers if o]):
+        if tags.get('natural') == 'water' or tags.get('waterway') == 'riverbank':
+            out['areas'].append({'k': 'water', 'pts': ring, 'name': tags.get('name')})
+        elif 'building' in tags:
+            out['buildings'].append({'id': 'r' + rel.get('id'), 'pts': ring, 'h': round(height(tags, area(ring), ''), 1)})
 for nid, tags in NT.items():
     if tags.get('highway') == 'bus_stop' and tags.get('name'):
         out['stops'].append({'name': tags['name'], 'p': P[nid]})

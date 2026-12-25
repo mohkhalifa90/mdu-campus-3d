@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612251902';
+import { addEskilstuna } from './eskilstuna.js?v=202612251902';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -107,7 +108,7 @@ function pavingMat() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 5, 1 / 5); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
 }
-const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#5f7c88', 0.05] };
+const AREA = { campus: ['#c9b5a6', 0.02], park: ['#a9d18e', 0.03], pitch: ['#86c46e', 0.035], parking: ['#c4c4c0', 0.04], water: ['#5f7c88', 0.015] };
 const ROAD = {
   secondary: ['#6b7079', 0.08], primary: ['#6b7079', 0.08], tertiary: ['#737882', 0.08], residential: ['#80858d', 0.08],
   unclassified: ['#80858d', 0.08], service: ['#8d9198', 0.075], living_street: ['#8d9198', 0.075],
@@ -167,7 +168,7 @@ async function build() {
   for (const k in byKind) {
     const geo = mergeGeometries(byKind[k]);
     if (k === 'campus') { const P = geo.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getX(i); uv[i * 2 + 1] = P.getZ(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-    const m = new THREE.Mesh(geo, k === 'campus' ? pavingMat() : k === 'water' ? new THREE.MeshStandardMaterial({ color: '#4d636e', roughness: 0.05, metalness: 0.6 }) : flat(AREA[k][0]));
+    const m = new THREE.Mesh(geo, k === 'campus' ? pavingMat() : k === 'water' ? new THREE.MeshStandardMaterial({ color: '#6f8f9c', roughness: 0.12, metalness: 0.25 }) : flat(AREA[k][0]));
     m.receiveShadow = true; scene.add(m);
   }
 
@@ -235,6 +236,7 @@ async function build() {
     hm.castShadow = hm.receiveShadow = true; hm.userData = { generic: true }; scene.add(hm); pickables.push(hm);
   }
   // hand-made campus details from the site photos
+  if (!VAS) addEskilstuna(scene, DATA, { inPoly });
   if (VAS) for (const L of addCampus(scene, DATA, { inPoly, rnd })) labels.push({ el: addLabel(L.text, ''), pos: L.pos });
   box.getCenter(CAMPUS_CENTER); CAMPUS_CENTER.y = 0;
 

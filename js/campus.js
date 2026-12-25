@@ -699,18 +699,27 @@ const STYLES = {
   }),
 };
 // Eskilstuna: the new building's white panels with windows set in a staggered, checkerboard rhythm (seen in every photo)
-STYLES.checker = () => facadeTex(8, 40, (R, G) => {
-  R(0, 0, 8, 40, '#f1f1ee'); R(0, 0, 8, 0.5, '#8f9294');
-  G(0, 0.5, 8, 3.8); for (let i = 0; i <= 4; i++) R(i * 2, 0.5, 0.1, 3.8, '#2c3134');            // glass ground floor
-  for (let f = 1; f < 10; f++) { const y = 0.4 + f * 4; R(0, y - 0.12, 8, 0.12, '#d9dad7');
-    for (let i = 0; i < 4; i++) { const sh = ((f + i) % 2) * 0.9; R(i * 2 + 0.25 + sh * 0.5, y + 0.5, 1.0, 2.7, '#2b3236'); G(i * 2 + 0.32 + sh * 0.5, y + 0.57, 0.86, 2.56, f < 6); } }
+STYLES.checker = () => facadeTex(9.6, 44, (R, G) => {
+  // white aluminium cassettes, 1.2 m wide, one floor = 3.6 m in two rows; dark windows sit in a stepped, pixel-like pattern
+  R(0, 0, 9.6, 44, '#f3f3f1');
+  G(0, 0.4, 9.6, 3.9); for (let i = 0; i <= 8; i++) R(i * 1.2, 0.4, 0.08, 3.9, '#2c3134'); R(0, 0, 9.6, 0.4, '#8f9294');
+  for (let f = 0; f < 11; f++) for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) {
+    const y = 4.4 + f * 3.6 + row * 1.8, x0 = i * 1.2;
+    R(x0 + 1.12, y, 0.08, 1.8, '#d4d5d2'); R(x0, y, 1.2, 0.07, '#dcddda');                 // cassette joints and their shadow
+    const dark = ((i * 5 + f * 3 + row * 2) % 7) < 3 && !(row === 1 && ((i + f) % 3 === 0));
+    if (dark) { R(x0 + 0.1, y + 0.12, 1.0, 1.6, '#1f2427'); G(x0 + 0.16, y + 0.18, 0.88, 1.48, f < 4 || (i + f) % 2 === 0); }
+  }
 });
 // the older white building: plain white render, tall windows in light timber frames
-STYLES.whiteOld = () => facadeTex(4, H, (R, G) => {
-  R(0, 0, 4, H, '#f4f3ee'); R(0, 0, 4, 0.5, '#8f9294');
-  for (const y of [1.0, 4.9, 8.8]) { R(0.55, y - 0.1, 2.9, 3.1, '#b3864f'); G(0.65, y, 2.7, 2.9); R(1.95, y, 0.1, 2.9, '#b3864f'); R(0.65, y + 2.0, 2.7, 0.08, '#b3864f'); }
+STYLES.whiteOld = () => facadeTex(6, H, (R, G) => {
+  // the old white hall: tall window bands in timber frames from the ground nearly to the eaves
+  R(0, 0, 6, H, '#f4f3ee'); R(0, 0, 6, 0.4, '#8f9294');
+  R(0.5, 0.6, 5, 12.2, '#6b4a2e'); G(0.62, 0.72, 4.76, 11.96);
+  for (let i = 1; i < 4; i++) R(0.5 + i * 1.25, 0.6, 0.12, 12.2, '#6b4a2e');
+  for (const y of [3.4, 6.6, 9.8]) R(0.5, y, 5, 0.14, '#6b4a2e');
 });
 const facadeCache = {};
+export const facadeTexFor = k => STYLES[k]();
 export const facadeMat = k => facadeCache[k] ||= (() => {
   const t = STYLES[k]();
   return glow(new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.orm, metalnessMap: t.orm, roughness: 1, metalness: 1,
@@ -722,8 +731,7 @@ export function facadeStyle(b, x, z) {
     case '95150996': if (x < -45 && z < -30) return 'tRed'; if (x > 2) return 'uOrange'; return 'uWhite';
     case '1091932415': return z > 112 ? 'sodra' : 'rCream';
     case '92201504': return 'brick';
-    case '338071556': return 'checker';
-    case '219830779': return 'whiteOld';
+    case '1230822775': { const t = (x + 42) * -0.83 + (z + 13) * -0.56; return t < 42 ? 'whiteOld' : 'checker'; }
   }
   return 'uWhite';
 }
@@ -754,3 +762,5 @@ export function campusGeometry(b, inPoly) {
   }
   return { geos, mats };
 }
+
+export { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, planterAt };
