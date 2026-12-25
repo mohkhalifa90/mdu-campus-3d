@@ -373,7 +373,7 @@ let DRIVES = [];
 const nearLine = (x, z, pts, r) => pts.some((p, i) => { if (!i) return false; const a = pts[i - 1], dx = p[0] - a[0], dz = p[1] - a[1], L2 = dx * dx + dz * dz || 1;
   const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) < r; });
 function parking(scene, areas, rnd, inPoly) {
-  const hedgeM = mat('#7a4330', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
+  const hedgeM = mat('#7a4330', { roughness: 1 }), chargeM = mat('#7fd6b8'), parts = [];
   for (const a of areas) if (a.k === 'parking') {
     const P = a.pts;
     for (let i = 0; i < P.length; i++) {
@@ -387,6 +387,21 @@ function parking(scene, areas, rnd, inPoly) {
         h.position.set(mx, 0.65, mz); h.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]); h.castShadow = h.receiveShadow = true; scene.add(h);
       }
     }
+    // gravel islands with a curb, a young tree and a lamp, in rows across the car park
+    { const curbM = mat('#b9b8b2'), grav = mat('#8f8c86', { roughness: 1 }), bark = mat('#5a5048', { roughness: 1 });
+      let e = 0, ea = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > e) { e = l; ea = Math.atan2(q[1] - p[1], q[0] - p[0]); } }
+      const ux = Math.cos(ea), uz = Math.sin(ea), cx = P.reduce((a, p) => a + p[0], 0) / P.length, cz = P.reduce((a, p) => a + p[1], 0) / P.length;
+      for (let a = -120; a <= 120; a += 17) for (let b = -120; b <= 120; b += 24) {
+        const x = cx + ux * b - uz * a, z = cz + uz * b + ux * a;
+        if (!inPoly(x, z, P) || !inPoly(x + ux * 5, z + uz * 5, P) || !inPoly(x - ux * 5, z - uz * 5, P)) continue;
+        const isl = new THREE.Mesh(new THREE.BoxGeometry(9, 0.18, 1.8), [curbM, curbM, grav, curbM, curbM, curbM]); isl.position.set(x, 0.09, z); isl.rotation.y = -ea; isl.receiveShadow = true; scene.add(isl);
+        const tg = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3, 6), bark); tr.position.y = 1.5; tg.add(tr);
+        for (let k = 0; k < 6; k++) { const an = k * 1.05 + rnd(), len = 1.3 + rnd(), br = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, len, 4), bark), tl = 0.35 + rnd() * 0.3;
+          br.position.set(Math.cos(an) * Math.sin(tl) * len / 2, 2.6 + rnd() * 0.6 + Math.cos(tl) * len / 2, Math.sin(an) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(an) * tl, 0, -Math.cos(an) * tl); tg.add(br); }
+        tg.position.set(x + ux * 2.5, 0.18, z + uz * 2.5); scene.add(shade(tg));
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.6, 6), mat('#b9bec2', { metalness: 0.6 })); pole.position.set(x - ux * 2.5, 2.3, z - uz * 2.5); scene.add(pole);
+        const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.14, 0.2, 14), glow(mat('#d9dcdf', { emissive: '#ffd59a', emissiveIntensity: 0.1 }), 0.1, 2.2)); hd.position.set(x - ux * 2.5, 4.7, z - uz * 2.5); scene.add(hd);
+      } }
     const xs = P.map(p => p[0]), zs = P.map(p => p[1]);
     for (let k = 0, put = 0; k < 40 && put < 6; k++) {
       const x = Math.min(...xs) + rnd() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rnd() * (Math.max(...zs) - Math.min(...zs));
