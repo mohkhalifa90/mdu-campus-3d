@@ -637,9 +637,9 @@ function libraryWalk(scene) {
   for (let k = 0; k < 2500; k++) { const g2 = 120 + r() * 80 | 0; x.fillStyle = `rgb(${g2},${g2 - 4},${g2 - 10})`; x.fillRect(r() * 256, r() * 256, 2, 2); }
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const l = 62 + r() * 8; x.fillStyle = `hsl(30,4%,${l}%)`; x.fillRect(i * 64 + 6, j * 64 + 6, 52, 52); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  flatP(quadUV(-26, LIB.u0 - 0.3, -46, LIB.v1 + 3), 0.05, mat('#ffffff', { map: t, roughness: 0.95 }), 2.4);
+  flatP(quadUV(-30, LIB.u0 - 0.3, -46, LIB.v1 + 3), 0.05, mat('#ffffff', { map: t, roughness: 0.95 }), 2.4);
   const curb = mat('#d8d8d4');
-  flatP(quadUV(-26.3, -26, -46, LIB.v1 + 3), 0.06, curb);                                              // thin edging along the walk
+  flatP(quadUV(-30.3, -30, -46, LIB.v1 + 3), 0.06, curb);                                              // thin edging along the walk
   flatP(quadUV(LIB.u0 - 0.3, LIB.u1, LIB.v1 + 2.85, LIB.v1 + 3.15), 0.06, curb);                     // and along the library front to the square
   // plain asphalt where the way in leaves the cycle path, up to the library corner
   const A = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), n = [-d[1] / L * 4.8, d[0] / L * 4.8];

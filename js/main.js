@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260000';
-import { addEskilstuna } from './eskilstuna.js?v=202612260000';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260014';
+import { addEskilstuna } from './eskilstuna.js?v=202612260014';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -157,7 +157,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260000')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260014')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -175,8 +175,18 @@ async function build() {
   // roads and paths, one mesh per kind
   const byRoad = {};
   // the street through the campus square is paved stone, not asphalt
-  if (VAS) for (const r of DATA.roads) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) { r.t = 'plaza'; r.w = 9; }
-  for (const r of DATA.roads) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
+  if (VAS) {
+    for (const r of [...DATA.roads]) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) {
+      // the campus walk is paved; the bit across Vasagatan is a zebra crossing on the asphalt
+      const i = r.pts.findIndex(([x]) => x > -86);
+      if (i > 0) { const a = r.pts[i - 1], b = r.pts[i], k = (-86 - a[0]) / (b[0] - a[0]), m = [-86, a[1] + (b[1] - a[1]) * k];
+        const p0 = r.pts[0], p1 = r.pts[1], l0 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ext = [p0[0] - (p1[0] - p0[0]) / l0 * 14, p0[1] - (p1[1] - p0[1]) / l0 * 14];
+        DATA.roads.push({ t: 'crossing', w: 4, pts: [ext, ...r.pts.slice(0, i), m] }); r.pts = [m, ...r.pts.slice(i)]; }
+      r.t = 'plaza'; r.w = 9;
+    }
+    DATA.roads = DATA.roads.filter(r => !(r.t === 'service' && r.pts.length === 2 && Math.hypot(r.pts[0][0] + 54, r.pts[0][1] - 30) < 2));   // a driveway stub OSM has that isn't there
+  }
+  for (const r of DATA.roads) if (ROAD[r.t]) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
   for (const k in byRoad) {
     const geo = mergeGeometries(byRoad[k]);
     if (k === 'plaza') { const P = geo.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { uv[i * 2] = P.getX(i); uv[i * 2 + 1] = P.getZ(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
@@ -184,14 +194,14 @@ async function build() {
   }
 
   // zebra crossings where a footway or cycle path meets a street (white bars along the traffic, side by side across the road)
-  const CAR = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified']), WALK = new Set(['footway', 'cycleway', 'path', 'pedestrian']);
+  const CAR = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified']), WALK = new Set(['footway', 'cycleway', 'path', 'pedestrian', 'crossing']);
   const zebra = [], seenZ = [];
   const segX = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0]; if (Math.abs(den) < 1e-9) return null;
     const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null; };
   for (const road of DATA.roads) if (CAR.has(road.t)) for (let i = 1; i < road.pts.length; i++) {
     const a = road.pts[i - 1], b = road.pts[i]; if (Math.max(Math.abs(a[0]), Math.abs(a[1])) > 260) continue;
     for (const w of DATA.roads) if (WALK.has(w.t)) for (let j = 1; j < w.pts.length; j++) {
-      const P = segX(a, b, w.pts[j - 1], w.pts[j]); if (!P || seenZ.some(([x, z]) => Math.hypot(x - P[0], z - P[1]) < 18)) continue;
+      const P = segX(a, b, w.pts[j - 1], w.pts[j]); if (!P || seenZ.some(([x, z]) => Math.hypot(x - P[0], z - P[1]) < 8)) continue;
       seenZ.push(P); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-d[1], d[0]];
       for (let k = -road.w / 2 + 0.5; k <= road.w / 2 - 0.4; k += 1.0) {
         const g = new THREE.PlaneGeometry(0.5, 3.0); g.rotateX(-Math.PI / 2); g.rotateY(-Math.atan2(d[0], d[1]) + Math.PI); g.translate(P[0] + n[0] * k, 0.095, P[1] + n[1] * k); g.deleteAttribute('uv'); zebra.push(g);
