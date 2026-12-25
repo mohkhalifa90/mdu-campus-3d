@@ -659,8 +659,22 @@ function libraryWalk(scene) {
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(px, 3.7, pz); scene.add(cap); }
 }
 
+// the courtyard behind T/U: a long narrow water channel with a stone rim, lawns on both sides, benches along the walk
+function courtyard(scene) {
+  const O = [-84, -119.5], U = [0.354, 0.936], N = [0.936, -0.354], L = 59.3;
+  const at = (t, o) => [O[0] + U[0] * t + N[0] * o, O[1] + U[1] * t + N[1] * o];
+  const quad = (t0, t1, o0, o1, y, m) => { const P = [at(t0, o0), at(t1, o0), at(t1, o1), at(t0, o1)];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); const ms = new THREE.Mesh(g, m); ms.receiveShadow = true; scene.add(ms); };
+  const grass = mat('#6f9a4a', { roughness: 1 });
+  quad(0, L, 3.4, 11, 0.04, grass); quad(0, L, -6.6, -14, 0.04, grass);
+  const rim = mat('#b5b3ad'), ry = -Math.atan2(U[1], U[0]);
+  for (const o of [-2.9, 2.6]) { const [x, z] = at(L / 2, o); const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.35, 0.6), rim); m.position.set(x, 0.17, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); }
+  for (const t of [0, L]) { const [x, z] = at(t, -0.15); const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 6.1), rim); m.position.set(x, 0.17, z); m.rotation.y = ry; scene.add(m); }
+  for (const t of [8, 20, 34, 48]) { const [x, z] = at(t, -15.2); bench(scene, x, z, Math.atan2(N[0], N[1]), true); }
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
   DRIVES = DATA.roads.filter(r => ['service', 'residential', 'unclassified', 'tertiary', 'living_street'].includes(r.t));
