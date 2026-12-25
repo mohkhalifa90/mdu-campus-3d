@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612252350';
-import { addEskilstuna } from './eskilstuna.js?v=202612252350';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260000';
+import { addEskilstuna } from './eskilstuna.js?v=202612260000';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -157,7 +157,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612252350')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260000')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);

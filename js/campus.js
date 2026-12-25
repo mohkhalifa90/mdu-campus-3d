@@ -369,15 +369,23 @@ function lanterns(scene, rPts, inPoly, h) {
 }
 
 // beech hedges (rust brown in winter) round the car parks, with green EV chargers inside
+let DRIVES = [];
+const nearLine = (x, z, pts, r) => pts.some((p, i) => { if (!i) return false; const a = pts[i - 1], dx = p[0] - a[0], dz = p[1] - a[1], L2 = dx * dx + dz * dz || 1;
+  const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) < r; });
 function parking(scene, areas, rnd, inPoly) {
   const hedgeM = mat('#7a4330', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
   for (const a of areas) if (a.k === 'parking') {
     const P = a.pts;
     for (let i = 0; i < P.length; i++) {
       const p = P[i], q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 6) continue;
-      const h = new THREE.Mesh(new THREE.BoxGeometry(L, 1.3, 1), hedgeM);
-      h.position.set((p[0] + q[0]) / 2, 0.65, (p[1] + q[1]) / 2); h.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]);
-      h.castShadow = h.receiveShadow = true; scene.add(h);
+      if (Math.hypot((p[0] + q[0]) / 2 - MAPSIGN.p[0], (p[1] + q[1]) / 2 - MAPSIGN.p[1]) < 28) continue;   // the side by the map sign is the open garage entrance
+      // hedge in 1 m pieces, left open where a driveway crosses it (the garage / car park entrances)
+      for (let k = 0; k < L; k += 1) {
+        const k1 = Math.min(L, k + 1), mx = p[0] + (q[0] - p[0]) * (k + k1) / 2 / L, mz = p[1] + (q[1] - p[1]) * (k + k1) / 2 / L;
+        if (DRIVES.some(rd => nearLine(mx, mz, rd.pts, rd.w / 2 + 1.8))) continue;
+        const h = new THREE.Mesh(new THREE.BoxGeometry(k1 - k, 1.3, 1), hedgeM);
+        h.position.set(mx, 0.65, mz); h.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]); h.castShadow = h.receiveShadow = true; scene.add(h);
+      }
     }
     const xs = P.map(p => p[0]), zs = P.map(p => p[1]);
     for (let k = 0, put = 0; k < 40 && put < 6; k++) {
@@ -613,39 +621,50 @@ function rFrontPlanting(scene, R, inPoly) {
   }
 }
 
-// the walk from the bus stop along the library's street side: a lawn with a sandy path,
-// a row of cherry trees (in bloom, as in spring photos) and the grey vent drums by T
+// the walk from the bus stop along the library's street side: square setts with fine gravel between (for the snow),
+// a row of bare trees, the grey vent drums by T; the short stretch from the cycle path in is plain asphalt
 function libraryWalk(scene) {
-  const flatQ = (u0, u1, v0, v1, y, m) => {
-    const P = [libW(u0, v0), libW(u1, v0), libW(u1, v1), libW(u0, v1)];
+  const flatP = (P, y, m, uvScale) => {
     const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+    if (uvScale) { const pos = g.attributes.position, uv = new Float32Array(pos.count * 2); for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / uvScale; uv[i * 2 + 1] = pos.getZ(i) / uvScale; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     const ms = new THREE.Mesh(g, m); ms.receiveShadow = true; scene.add(ms);
   };
-  flatQ(-26, LIB.u0 - 0.3, -46, LIB.v1 + 3, 0.05, mat('#7fae55', { roughness: 1 }));              // lawn
-  flatQ(-21.5, -19, -46, LIB.v1 + 3, 0.055, mat('#c9b48f', { roughness: 1 }));                  // sandy path
-  flatQ(LIB.u0 - 2.2, LIB.u0 - 0.3, -46, LIB.v1 + 1, 0.056, mat('#c7c8c4', { roughness: 0.9 }));  // pale paving along the plinth
-  const bark = mat('#4a3b33', { roughness: 1 }), pinks = ['#f4b6cc', '#eea3bf', '#f7c4d6', '#e897b6'];
-  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const quadUV = (u0, u1, v0, v1) => [libW(u0, v0), libW(u1, v0), libW(u1, v1), libW(u0, v1)];
+  // setts and gravel
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#a9a69f'; x.fillRect(0, 0, 256, 256);
+  for (let k = 0; k < 2500; k++) { const g2 = 120 + r() * 80 | 0; x.fillStyle = `rgb(${g2},${g2 - 4},${g2 - 10})`; x.fillRect(r() * 256, r() * 256, 2, 2); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const l = 62 + r() * 8; x.fillStyle = `hsl(30,4%,${l}%)`; x.fillRect(i * 64 + 6, j * 64 + 6, 52, 52); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  flatP(quadUV(-26, LIB.u0 - 0.3, -46, LIB.v1 + 3), 0.05, mat('#ffffff', { map: t, roughness: 0.95 }), 2.4);
+  const curb = mat('#d8d8d4');
+  flatP(quadUV(-26.3, -26, -46, LIB.v1 + 3), 0.06, curb);                                              // thin edging along the walk
+  flatP(quadUV(LIB.u0 - 0.3, LIB.u1, LIB.v1 + 2.85, LIB.v1 + 3.15), 0.06, curb);                     // and along the library front to the square
+  // plain asphalt where the way in leaves the cycle path, up to the library corner
+  const A = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), n = [-d[1] / L * 4.8, d[0] / L * 4.8];
+  flatP([[A[0] + n[0], A[1] + n[1]], [B[0] + n[0], B[1] + n[1]], [B[0] - n[0], B[1] - n[1]], [A[0] - n[0], A[1] - n[1]]], 0.088, mat('#6e7279', { roughness: 0.95 }));
+  for (const sg of [1, -1]) { const m2 = [n[0] * sg * 1.04, n[1] * sg * 1.04], w = [n[0] * 0.05, n[1] * 0.05];
+    flatP([[A[0] + m2[0] + w[0], A[1] + m2[1] + w[1]], [B[0] + m2[0] + w[0], B[1] + m2[1] + w[1]], [B[0] + m2[0] - w[0], B[1] + m2[1] - w[1]], [A[0] + m2[0] - w[0], A[1] + m2[1] - w[1]]], 0.09, curb); }
+  // bare trees, like the rest of the campus in winter
+  const bark = mat('#5a5048', { roughness: 1 });
   for (let v = -40; v <= LIB.v1; v += 6.5) {
-    const [x, z] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.6, 7), bark); tr.position.y = 1.3; g.add(tr);
-    for (let k = 0; k < 4; k++) { const a = k * 1.6 + r(), br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 2.2, 5), bark); br.position.set(Math.cos(a) * 0.6, 3, Math.sin(a) * 0.6); br.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); g.add(br); }
-    for (let k = 0; k < 7; k++) {
-      const a = r() * 6.28, d = 0.6 + r() * 1.8, rad = 1.1 + r() * 0.8;
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), mat(pinks[(r() * 4) | 0], { roughness: 0.9, flatShading: true }));
-      c.position.set(Math.cos(a) * d, 3.6 + r() * 1.4, Math.sin(a) * d); c.scale.y = 0.75; g.add(c);
-    }
-    g.position.set(x, 0, z); g.rotation.y = r() * 6.28; scene.add(shade(g));
+    const [px, pz] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 3, 6), bark); tr.position.y = 1.5; g.add(tr);
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.2, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark);
+      const tilt = 0.6 + r() * 0.4; br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 2.6 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2);
+      br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); g.add(br); }
+    g.position.set(px, 0, pz); scene.add(shade(g));
   }
-  // the grey vent drums standing on the lawn in front of T
-  for (const v of [-20, -25]) { const [x, z] = libW(-24.6, v); const d = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); d.position.set(x, 1.8, z); d.castShadow = true; scene.add(d);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(x, 3.7, z); scene.add(cap); }
+  for (const v of [-20, -25]) { const [px, pz] = libW(-24.6, v); const dm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); dm.position.set(px, 1.8, pz); dm.castShadow = true; scene.add(dm);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(px, 3.7, pz); scene.add(cap); }
 }
 
 export function addCampus(scene, DATA, { inPoly, rnd }) {
   library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
+  DRIVES = DATA.roads.filter(r => ['service', 'residential', 'unclassified', 'tertiary', 'living_street'].includes(r.t));
   parking(scene, DATA.areas, rnd, inPoly);
   return [
     { text: 'Library', pos: new THREE.Vector3(...[libW(0.75, 0.25)].map(([x, z]) => [x, 19, z])[0]) },
