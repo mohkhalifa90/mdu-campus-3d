@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612251902';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 const REPORT_MAIL = 'Mai25021@student.mdu.se';
@@ -148,7 +148,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/vasteras.json')).json();
+  DATA = await (await fetch('data/vasteras.json?v=202612251902')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
