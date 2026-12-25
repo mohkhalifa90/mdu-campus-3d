@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260014';
-import { addEskilstuna } from './eskilstuna.js?v=202612260014';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612260019';
+import { addEskilstuna } from './eskilstuna.js?v=202612260019';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -157,7 +157,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260014')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612260019')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -178,8 +178,8 @@ async function build() {
   if (VAS) {
     for (const r of [...DATA.roads]) if (r.t === 'unclassified' && r.pts.some(([x, z]) => x > -60 && x < 45 && z > -35 && z < 15)) {
       // the campus walk is paved; the bit across Vasagatan is a zebra crossing on the asphalt
-      const i = r.pts.findIndex(([x]) => x > -86);
-      if (i > 0) { const a = r.pts[i - 1], b = r.pts[i], k = (-86 - a[0]) / (b[0] - a[0]), m = [-86, a[1] + (b[1] - a[1]) * k];
+      const i = r.pts.findIndex(([x]) => x > -80);
+      if (i > 0) { const a = r.pts[i - 1], b = r.pts[i], k = (-80 - a[0]) / (b[0] - a[0]), m = [-80, a[1] + (b[1] - a[1]) * k];
         const p0 = r.pts[0], p1 = r.pts[1], l0 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ext = [p0[0] - (p1[0] - p0[0]) / l0 * 14, p0[1] - (p1[1] - p0[1]) / l0 * 14];
         DATA.roads.push({ t: 'crossing', w: 4, pts: [ext, ...r.pts.slice(0, i), m] }); r.pts = [m, ...r.pts.slice(i)]; }
       r.t = 'plaza'; r.w = 9;

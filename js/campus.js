@@ -641,11 +641,10 @@ function libraryWalk(scene) {
   const curb = mat('#d8d8d4');
   flatP(quadUV(-30.3, -30, -46, LIB.v1 + 3), 0.06, curb);                                              // thin edging along the walk
   flatP(quadUV(LIB.u0 - 0.3, LIB.u1, LIB.v1 + 2.85, LIB.v1 + 3.15), 0.06, curb);                     // and along the library front to the square
-  // plain asphalt where the way in leaves the cycle path, up to the library corner
-  const A = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...d), n = [-d[1] / L * 4.8, d[0] / L * 4.8];
-  flatP([[A[0] + n[0], A[1] + n[1]], [B[0] + n[0], B[1] + n[1]], [B[0] - n[0], B[1] - n[1]], [A[0] - n[0], A[1] - n[1]]], 0.088, mat('#6e7279', { roughness: 0.95 }));
-  for (const sg of [1, -1]) { const m2 = [n[0] * sg * 1.04, n[1] * sg * 1.04], w = [n[0] * 0.05, n[1] * 0.05];
-    flatP([[A[0] + m2[0] + w[0], A[1] + m2[1] + w[1]], [B[0] + m2[0] + w[0], B[1] + m2[1] + w[1]], [B[0] + m2[0] - w[0], B[1] + m2[1] - w[1]], [A[0] + m2[0] - w[0], A[1] + m2[1] - w[1]]], 0.09, curb); }
+  // plain asphalt from the cycle path in to the library corner, between the setts and the car park edge
+  const A0 = [-91, 25.5], B = [-64, 13.2], d = [B[0] - A0[0], B[1] - A0[1]], L = Math.hypot(...d), u = [d[0] / L, d[1] / L], nn = [-u[1], u[0]];
+  const A = [A0[0] + u[0] * 6, A0[1] + u[1] * 6], o = (p, k) => [p[0] + nn[0] * k, p[1] + nn[1] * k];
+  flatP([o(A, -6.2), o(B, -6.2), o(B, 10.5), o(A, 10.5)], 0.088, mat('#6e7279', { roughness: 0.95 }));
   // bare trees, like the rest of the campus in winter
   const bark = mat('#5a5048', { roughness: 1 });
   for (let v = -40; v <= LIB.v1; v += 6.5) {
