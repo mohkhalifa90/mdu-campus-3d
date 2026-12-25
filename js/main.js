@@ -170,6 +170,23 @@ async function build() {
   for (const r of DATA.roads) (byRoad[r.t] ||= []).push(ribbon(r.pts, r.w, ROAD[r.t][1]));
   for (const k in byRoad) { const m = new THREE.Mesh(mergeGeometries(byRoad[k]), flat(ROAD[k][0])); m.receiveShadow = true; scene.add(m); }
 
+  // zebra crossings where a footway or cycle path meets a street (white bars along the traffic, side by side across the road)
+  const CAR = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified']), WALK = new Set(['footway', 'cycleway', 'path', 'pedestrian']);
+  const zebra = [], seenZ = [];
+  const segX = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0]; if (Math.abs(den) < 1e-9) return null;
+    const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null; };
+  for (const road of DATA.roads) if (CAR.has(road.t)) for (let i = 1; i < road.pts.length; i++) {
+    const a = road.pts[i - 1], b = road.pts[i]; if (Math.max(Math.abs(a[0]), Math.abs(a[1])) > 260) continue;
+    for (const w of DATA.roads) if (WALK.has(w.t)) for (let j = 1; j < w.pts.length; j++) {
+      const P = segX(a, b, w.pts[j - 1], w.pts[j]); if (!P || seenZ.some(([x, z]) => Math.hypot(x - P[0], z - P[1]) < 18)) continue;
+      seenZ.push(P); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-d[1], d[0]];
+      for (let k = -road.w / 2 + 0.5; k <= road.w / 2 - 0.4; k += 1.0) {
+        const g = new THREE.PlaneGeometry(0.5, 3.0); g.rotateX(-Math.PI / 2); g.rotateY(-Math.atan2(d[0], d[1]) + Math.PI); g.translate(P[0] + n[0] * k, 0.095, P[1] + n[1] * k); g.deleteAttribute('uv'); zebra.push(g);
+      }
+    }
+  }
+  if (zebra.length) { const zm = new THREE.Mesh(mergeGeometries(zebra), new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.6 })); zm.receiveShadow = true; scene.add(zm); }
+
   // buildings: campus ones stay separate (to pick and label), the rest merge into one mesh
   const others = [], houseWalls = [], houseRoofs = [];
   const box = new THREE.Box3();

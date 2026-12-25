@@ -58,7 +58,7 @@ export function trimU(pts) {
 }
 export const libFootprint = () => [libW(LIB.u0, LIB.v0), libW(LIB.u1, LIB.v0), libW(LIB.u1, LIB.v1), libW(LIB.u0, LIB.v1)];
 
-const WOOD = () => mat('#b36a35', { roughness: 0.6 });
+const WOOD = () => mat('#bd7d47', { roughness: 0.6 });
 // everything that glows in the evening registers here: [material, day intensity, evening intensity]
 export const GLOW = [];
 const glow = (m, d, e) => { GLOW.push([m, d, e]); return m; };
@@ -66,14 +66,33 @@ const WARM_GLASS = () => glow(new THREE.MeshStandardMaterial({ color: '#6f7f88',
 const shade = g => { g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return g; };
 const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); parent.add(o); return o; };
 
+function shelvesTexture() {
+  // warm reading rooms: rows of book spines on cream walls
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#f0dfc0'; x.fillRect(0, 0, 512, 256);
+  const cols = ['#8c3b2e', '#2f4f6a', '#c79a3b', '#4f6b3a', '#7a5a8a', '#d0c2a4', '#3a3a3a', '#b5653a'];
+  let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (const y0 of [18, 66, 114, 162, 210]) { x.fillStyle = '#8a6a48'; x.fillRect(0, y0 + 34, 512, 5);
+    for (let xx = 4; xx < 508;) { const w = 3 + r() * 6, h = 22 + r() * 12; x.fillStyle = cols[(r() * cols.length) | 0]; x.fillRect(xx, y0 + 34 - h, w, h); xx += w + 1; if (r() < 0.04) xx += 30; } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.4); return t;
+}
+
 function library(scene) {
   const g = new THREE.Group();
   const W = LIB.u1 - LIB.u0, D = LIB.v1 - LIB.v0, H = 15.5;
   const wood = WOOD(), slat = mat('#b06b38', { roughness: 0.7 }), stone = mat('#aeb0ad'), glass = WARM_GLASS(), frame = mat('#3b2a1e');
   box(W, 1.1, D, stone, 0, 0.55, 0, g);                                  // granite plinth
-  box(W - 1.6, H - 1.1, D - 1.6, glass, 0, 1.1 + (H - 1.1) / 2, 0, g);    // glass body
+  // inside, seen through the glass: lit floors, a core of bookshelves
+  const ceil = glow(mat('#fff1d6', { emissive: '#ffd9a0', emissiveIntensity: 0.25 }), 0.25, 2.2), slab = mat('#4a4440');
+  for (const y of [1.1, 5.0, 9.4, 13.4]) box(W - 2, 0.35, D - 2, [slab, slab, mat('#8b7c6c'), ceil, slab, slab], 0, y, 0, g);
+  const shelf = shelvesTexture();
+  const shelfM = glow(mat('#ffffff', { map: shelf, emissive: '#ffffff', emissiveMap: shelf, emissiveIntensity: 0.12 }), 0.12, 1.1);
+  box(W - 12, H - 1.6, D - 12, shelfM, 0, 1.1 + (H - 1.6) / 2, 0, g);
+  // the glass skin: clear, a little reflective
+  const skin = new THREE.MeshStandardMaterial({ color: '#a9bfc8', roughness: 0.03, metalness: 0.55, transparent: true, opacity: 0.28, depthWrite: false });
+  box(W - 1.6, H - 1.1, D - 1.6, skin, 0, 1.1 + (H - 1.1) / 2, 0, g).castShadow = false;
   // facade: broad timber pilasters standing proud of the glass, slatted sun shelves between them, thin mullions
-  const sides = [[W, D / 2, 0], [W, -D / 2, Math.PI], [D, W / 2, Math.PI / 2], [D, -W / 2, -Math.PI / 2]];
+  const sides = [[W, D / 2, 0], [W, D / 2, Math.PI], [D, W / 2, Math.PI / 2], [D, W / 2, -Math.PI / 2]];
   for (const [len, off, rot] of sides) {
     const f = new THREE.Group(); f.rotation.y = rot;
     const n = 5, step = len / n;
@@ -87,6 +106,7 @@ function library(scene) {
           box(step - 2.3, 0.2, 0.2, frame, x + step / 2, y - 0.1, off + 1.6, f);
         }
         for (let k = 1; k < 3; k++) box(0.12, H - 2, 0.12, frame, x + k * step / 3, H / 2 + 0.5, off - 0.75, f);
+        for (const y of [1.3, 5.2, 9.6, 13.5]) box(step - 2.3, 0.14, 0.14, frame, x + step / 2, y, off - 0.75, f);
       }
     }
     g.add(f);
@@ -174,14 +194,31 @@ function planter(parent, x, z) {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.55, 16), mat('#9a9c98')); bowl.position.set(x, 0.28, z); parent.add(bowl);
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8e2f45', { roughness: 1 })); h.position.set(x, 0.5, z); h.scale.y = 0.5; parent.add(h);
 }
+function downlightTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#d9d6cf'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#fffbe8';
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) x.fillRect(10 + i * 32, 12 + j * 30, 12, 10);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); return t;
+}
 function tuEntrance(scene) {
   const g = new THREE.Group(), glass = WARM_GLASS(), dark = mat('#2c3134'), post = mat('#4a3426', { roughness: 0.8 }), steel = mat('#8b9094', { metalness: 0.5 });
-  // glass lobby skin along U's south edge
-  const LW = 26, LD = 5, LH = 9.2, lz = 1.6;
-  box(LW, LH, LD, glass, 0, LH / 2, lz, g);
+  // the lobby: two storeys of clear glass in a fine dark grid, and behind it a bright hall
+  // (ceiling downlights, a gallery with a glass balustrade upstairs, warm walls)
+  const LW = 26, LD = 6, LH = 9.2, lz = 4.2, front = lz + LD / 2;
+  const lights = downlightTexture(), ceilM = glow(mat('#ffffff', { map: lights, emissive: '#ffffff', emissiveMap: lights, emissiveIntensity: 0.9 }), 0.9, 2.4);
+  const wallM = glow(mat('#f3e6cf', { emissive: '#ffd7a0', emissiveIntensity: 0.25 }), 0.25, 1.4), floorM = mat('#b9b2a8', { roughness: 0.3 });
+  box(LW, LH, 0.3, wallM, 0, LH / 2, lz - LD / 2, g);                                     // back wall
+  box(LW, 0.1, LD, floorM, 0, 0.05, lz, g);
+  box(LW, 0.4, LD - 2.2, [dark, dark, floorM, ceilM, dark, dark], 0, 4.6, lz - 1.1, g);  // gallery floor, lit underneath
+  box(LW, 0.3, LD, [dark, dark, dark, ceilM, dark, dark], 0, LH - 0.15, lz, g);          // roof, lit underneath
+  box(LW, 1.0, 0.05, new THREE.MeshStandardMaterial({ color: '#cfe0e3', transparent: true, opacity: 0.35 }), 0, 5.3, lz + LD / 2 - 2.2, g);
+  box(LW, 0.06, 0.08, mat('#c9cdd0', { metalness: 0.6 }), 0, 5.82, lz + LD / 2 - 2.2, g);
+  for (const xx of [-8, -1, 6]) { box(0.6, 4.5, 0.6, mat('#e9e6df'), xx, 2.3, lz - 0.6, g); }       // columns
+  const skin = new THREE.MeshStandardMaterial({ color: '#c3d6dc', roughness: 0.03, metalness: 0.4, transparent: true, opacity: 0.22, depthWrite: false });
+  box(LW, LH, 0.06, skin, 0, LH / 2, front, g);
   box(LW + 0.6, 0.6, LD + 0.8, dark, 0, LH + 0.3, lz, g);
-  box(LW, 0.35, 0.2, dark, 0, 4.6, lz + LD / 2 + 0.05, g);                 // floor slab line
-  for (let i = 0; i <= 13; i++) box(0.12, LH, 0.14, dark, -LW / 2 + i * LW / 13, LH / 2, lz + LD / 2 + 0.06, g);
+  for (let i = 0; i <= 13; i++) box(0.09, LH, 0.12, dark, -LW / 2 + i * LW / 13, LH / 2, front + 0.04, g);
+  for (const y of [0.15, 2.4, 4.6, 6.9]) box(LW, 0.1, 0.12, dark, 0, y, front + 0.04, g);
   // portal: two heavy timber posts on steel feet, deep beam, dark fascia, timber soffit back to the glass
   const pz = lz + LD / 2 + 4.2, pw = 7.5;
   for (const sx of [-1, 1]) { box(0.95, 3.9, 0.95, post, sx * pw / 2, 0.85 + 1.95, pz, g); box(1.05, 0.85, 1.05, steel, sx * pw / 2, 0.43, pz, g); }
@@ -241,12 +278,18 @@ function flags(scene) {
   x.fillStyle = '#006aa7'; x.fillRect(0, 0, 80, 50); x.fillStyle = '#fecc02'; x.fillRect(25, 0, 10, 50); x.fillRect(0, 20, 80, 10);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const fm = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 });
+  // the university flag: white with the orange wordmark
+  const mc = document.createElement('canvas'); mc.width = 320; mc.height = 200; const mx = mc.getContext('2d');
+  mx.fillStyle = '#ffffff'; mx.fillRect(0, 0, 320, 200); mx.drawImage(logoCanvas(300, 180, null, '#e8622c', true), 10, 10);
+  const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace; mt.anisotropy = 4;
+  const mm = new THREE.MeshStandardMaterial({ map: mt, side: THREE.DoubleSide, roughness: 0.9 });
   const pole = mat('#f4f4f4', { metalness: 0.3 });
   const dir = new THREE.Vector2(0.93, -0.37);                              // along U's south front
   for (let i = 0; i < 4; i++) {
     const px = -40 + dir.x * i * 5, pz = -30 + dir.y * i * 5;
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 12, 8), pole); p.position.set(px, 6, pz); p.castShadow = true; scene.add(p);
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6, 6, 1), fm); f.position.set(px + 1.35, 11, pz); f.castShadow = true;
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6, 6, 1), i % 2 ? mm : fm);          // Swedish, MDU, Swedish, MDU
+    f.position.set(px + 1.35, 11, pz); f.castShadow = true;
     const pos = f.geometry.attributes.position; for (let k = 0; k < pos.count; k++) pos.setZ(k, Math.sin(pos.getX(k) * 2.2) * 0.18);
     f.geometry.computeVertexNormals(); scene.add(f);
   }
@@ -335,8 +378,39 @@ function eaves(scene, b, inPoly) {
   }
 }
 
+// dark steel benches with slatted seats and backs, picnic sets by the R lawn, bins
+function bench(scene, x, z, ry) {
+  const g = new THREE.Group(), steel = mat('#2a2e31', { metalness: 0.55, roughness: 0.45 }), wood = mat('#a5774a', { roughness: 0.7 });
+  for (let i = 0; i < 4; i++) box(1.8, 0.04, 0.1, wood, 0, 0.45, -0.2 + i * 0.13, g);                        // seat slats
+  for (let i = 0; i < 3; i++) { const b = box(1.8, 0.09, 0.035, wood, 0, 0.6 + i * 0.13, -0.29 - i * 0.03, g); b.rotation.x = -0.18; }
+  for (const sx of [-0.92, 0.92]) {
+    box(0.05, 0.43, 0.05, steel, sx, 0.21, 0.17, g); box(0.05, 0.9, 0.05, steel, sx, 0.45, -0.3, g);            // legs
+    box(0.05, 0.05, 0.52, steel, sx, 0.42, -0.06, g); box(0.06, 0.04, 0.45, steel, sx, 0.66, -0.03, g);         // seat rail, armrest
+    box(0.04, 0.24, 0.04, steel, sx, 0.54, 0.17, g);
+  }
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
+}
+function picnic(scene, x, z, ry) {
+  const g = new THREE.Group(), steel = mat('#2e3337', { metalness: 0.5 }), top = mat('#2b2a29');
+  box(2, 0.06, 0.8, top, 0, 0.75, 0, g); box(2, 0.05, 0.3, top, 0, 0.45, 0.65, g); box(2, 0.05, 0.3, top, 0, 0.45, -0.65, g);
+  for (const sx of [-0.8, 0.8]) { box(0.06, 0.75, 0.06, steel, sx, 0.37, 0, g); box(0.06, 0.06, 1.6, steel, sx, 0.4, 0, g); }
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
+}
+function bin(scene, x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12), mat('#7c8286', { metalness: 0.5 })); m.position.set(x, 0.45, z); m.castShadow = true; scene.add(m); }
+function furniture(scene) {
+  // around the pool, facing it
+  for (const [x, z, r] of [[-27, 8.5, 0.38], [-13.5, 19, -1.19], [-40.5, 24, 1.95], [-25.5, 33, 3.52], [-34, 12, 0.38]]) bench(scene, x, z, r);
+  // along the library front and in the walk towards Hus T/U
+  for (const u of [-10, -3, 4, 11]) { const [x, z] = libW(u, 21); bench(scene, x, z, LIB.th + Math.PI); }
+  for (const [x, z, r] of [[-27, -32, -1.2], [-24, -24, -1.2], [-44, -27, 1.95]]) bench(scene, x, z, r);
+  // picnic tables on the paving beside the R lawn, benches along R's front
+  for (const [x, z] of [[-18, 50], [-19, 56], [-17, 62], [-9, 68]]) picnic(scene, x, z, -1.15);
+  for (const [x, z] of [[-6, 22], [-3, 14], [3, 5]]) bench(scene, x, z, -1.15 + Math.PI / 2);
+  for (const [x, z] of [[-30, 10], [-20, 32], [-46, -22], [-15, 48], [-26, -36]]) bin(scene, x, z);
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); }
   parking(scene, DATA.areas, rnd, inPoly);
@@ -385,7 +459,12 @@ const STYLES = {
     R(0, 0, 3.5, H, '#e2723f'); R(0, 0, 3.5, 0.5, '#7d4a37');
     for (const y of [1.2, 5.6, 9.9]) { R(0.55, y - 0.1, 2.4, 2.1, '#3b3633'); G(0.65, y, 2.2, 1.9); }
   }),
-  // T and Kårhuset: red brick, white-framed windows
+  // T: red-orange render, dark ribbon windows (seen behind the library)
+  tRed: () => facadeTex(7, H, (R, G) => {
+    R(0, 0, 7, H, '#c4573c'); R(0, 0, 7, 0.5, '#7b4535');
+    for (const y of [1.0, 5.4, 9.7]) { R(0, y - 0.12, 7, 2.25, '#2d3235'); G(0, y, 7, 2.0); for (const xx of [0, 1.75, 3.5, 5.25]) R(xx, y, 0.1, 2.0, '#2d3235'); }
+  }),
+  // Kårhuset: red brick, white-framed windows
   brick: () => facadeTex(3.2, H, (R, G, x) => {
     R(0, 0, 3.2, H, '#a7533e');
     x.fillStyle = 'rgba(80,30,20,0.25)'; for (let y = 0; y < H; y += 0.25) x.fillRect(0, y * PX, 3.2 * PX, 1);
@@ -420,7 +499,7 @@ export const facadeMat = k => facadeCache[k] ||= (() => {
 
 export function facadeStyle(b, x, z) {
   switch (b.id) {
-    case '95150996': if (x < -45 && z < -30) return 'brick'; if (x > 2) return 'uOrange'; return 'uWhite';
+    case '95150996': if (x < -45 && z < -30) return 'tRed'; if (x > 2) return 'uOrange'; return 'uWhite';
     case '1091932415': return z > 112 ? 'sodra' : 'rCream';
     case '92201504': return 'brick';
   }
