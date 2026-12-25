@@ -348,7 +348,7 @@ function omega(scene) {
 function lawn(scene) {
   const P = [[-7, 46], [-3, 58], [-6, 64], [-16, 61], [-17, 48]];
   const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.06, 0);
-  const m = new THREE.Mesh(g, mat('#6f9a4c', { roughness: 1 })); m.receiveShadow = true; scene.add(m);
+  const m = new THREE.Mesh(g, mat('#6fae4a', { roughness: 1 })); m.receiveShadow = true; scene.add(m);
 }
 
 // R's roof: tall glass lanterns with orange frames, standing above the cream walls
@@ -370,7 +370,7 @@ function lanterns(scene, rPts, inPoly, h) {
 
 // beech hedges (rust brown in winter) round the car parks, with green EV chargers inside
 function parking(scene, areas, rnd, inPoly) {
-  const hedgeM = mat('#7a4330', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
+  const hedgeM = mat('#4d7a35', { roughness: 1 }), chargeM = mat('#8fd9bf'), parts = [];
   for (const a of areas) if (a.k === 'parking') {
     const P = a.pts;
     for (let i = 0; i < P.length; i++) {
@@ -598,7 +598,7 @@ function planterAt(scene, x, z) { const g = new THREE.Group(); planter(g, 0, 0);
 
 // along R's front under the bridge: a low planted strip in the ground (no benches) and bike racks
 function rFrontPlanting(scene, R, inPoly) {
-  const P = R.pts, shrub = mat('#6b4a36', { roughness: 1 }), soil = mat('#4b3b30', { roughness: 1 }), steel = mat('#9aa0a4', { metalness: 0.6 });
+  const P = R.pts, shrub = mat('#557f3a', { roughness: 1 }), soil = mat('#4b3b30', { roughness: 1 }), steel = mat('#9aa0a4', { metalness: 0.6 });
   for (let i = 0; i < P.length; i++) {
     const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
     const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (L < 3 || mz < -8 || mz > 32 || mx > 16) continue;

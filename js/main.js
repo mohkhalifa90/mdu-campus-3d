@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612251902';
-import { addEskilstuna } from './eskilstuna.js?v=202612251902';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW } from './campus.js?v=202612252326';
+import { addEskilstuna } from './eskilstuna.js?v=202612252326';
 
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
 // which campus: ?campus=eskilstuna, otherwise Västerås
@@ -20,7 +20,7 @@ const canvas = document.getElementById('c');
   const sub = document.querySelector('.brand span'); if (sub) sub.textContent = (VAS ? 'Västerås' : 'Eskilstuna') + ' · unofficial student project';
   document.title = 'MDU Campus 3D · ' + (VAS ? 'Västerås' : 'Eskilstuna');
 }
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, logarithmicDepthBuffer: true });   // log depth: no flicker between the thin ground layers
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -42,14 +42,14 @@ sun.target.position.set(0, 0, 0);
 sun.castShadow = !MOBILE;
 Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 10, far: 800 });
 sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 3;
-sun.shadow.bias = -0.0005;
+sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 
 // ---------- sky, reflections, day / evening ----------
 const sky = new Sky(); sky.scale.setScalar(2800); scene.add(sky);
 const pmrem = new THREE.PMREMGenerator(renderer); let envRT = null;
 const TIMES = {
-  day: { elev: 22, az: 200, turb: 7, ray: 1.6, sunC: '#fff0da', sunI: 1.7, hemiI: 0.35, hemiS: '#e3efff', hemiG: '#8f9a84', exp: 0.55, env: 0.3, fog: '#c9d6e2', glow: 0 },
+  day: { elev: 46, az: 200, turb: 2.5, ray: 1.0, sunC: '#fff6e6', sunI: 2.3, hemiI: 0.55, hemiS: '#dcecff', hemiG: '#7f9a62', exp: 0.6, env: 0.35, fog: '#d4e6f5', glow: 0 },
   eve: { elev: 1.2, az: 230, turb: 9, ray: 2.2, sunC: '#ffb27a', sunI: 0.45, hemiI: 0.35, hemiS: '#7f93b8', hemiG: '#3d4048', exp: 0.6, env: 0.25, fog: '#6f7f99', glow: 1 },
 };
 let timeOfDay = 'day';
@@ -157,7 +157,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612251902')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612252326')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -276,6 +276,12 @@ async function build() {
   const crowns = new THREE.Group();
   const M = new THREE.Matrix4();
   spots.forEach(([x, z, s], i) => { M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(s, s, s)); trunks.setMatrixAt(i, M); });
+  // summer: full green crowns round the branches
+  const cg = []; for (const [cx, cy, cz, r] of [[0, 6.2, 0, 2.6], [1.3, 5.4, 0.6, 1.9], [-1.2, 5.6, -0.7, 2.0], [0.3, 7.6, -0.2, 1.8]]) { const ic = new THREE.IcosahedronGeometry(r, 1); ic.translate(cx, cy, cz); cg.push(ic.index ? ic.toNonIndexed() : ic); }
+  const crownM = new THREE.InstancedMesh(mergeGeometries(cg), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), spots.length);
+  const cc = new THREE.Color();
+  spots.forEach(([x, z, s], i) => { trunks.getMatrixAt(i, M); crownM.setMatrixAt(i, M); cc.setHSL(0.24 + rnd() * 0.06, 0.45 + rnd() * 0.15, 0.27 + rnd() * 0.08); crownM.setColorAt(i, cc); });
+  crownM.castShadow = crownM.receiveShadow = true; crowns.add(crownM);
   trunks.castShadow = crowns.castShadow = true; scene.add(trunks, crowns);
 
   // street lamps with flat disc heads along the campus walks and the square
