@@ -631,8 +631,8 @@ function restaurantTerrace(scene) {
   // polished steel drop: a wide round belly drawn up into a point, on a low dark base
   const prof = new THREE.SplineCurve([[0.001, 0], [0.3, 0.01], [0.44, 0.14], [0.47, 0.32], [0.4, 0.5], [0.26, 0.66], [0.14, 0.8], [0.06, 0.93], [0.015, 1.03], [0.001, 1.08]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(40);
   const sc = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), new THREE.MeshStandardMaterial({ color: '#e9ecef', metalness: 1, roughness: 0.08 }));
-  const [sx, sz] = at(12.5, D - 0.8); sc.position.set(sx, Hh, sz); sc.castShadow = true; scene.add(sc);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.08, 24), mat('#2e3236')); base.position.set(sx, Hh + 0.04, sz); scene.add(base);
+  const [sx, sz] = at(12.5, D + 1.4); sc.position.set(sx, 0, sz); sc.castShadow = true; scene.add(sc);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.08, 24), mat('#2e3236')); base.position.set(sx, 0.04, sz); scene.add(base);
   // steel benches on the square in front, backs to the terrace, and heather bowls
   for (const t of [2, 12.5, 24]) { const [x, z] = at(t, D + 2.6); bench(scene, x, z, ry, true); }
   for (const t of [3.2, 9, 16, 22]) { const [x, z] = at(t, D + 0.9); planterAt(scene, x, z); }
