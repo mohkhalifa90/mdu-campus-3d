@@ -249,7 +249,24 @@ function tuEntrance(scene) {
   box(pw + 1.7, 0.6, 1.2, dark, 0, 5.9, pz, g);
   box(pw + 1.4, 0.25, 4.2, mat('#7a5638'), 0, 5.6, pz - 2.1, g);
   for (let i = 0; i < 6; i++) box(0.3, 0.45, 4.2, post, -pw / 2 + 0.2 + i * (pw - 0.4) / 5, 5.25, pz - 2.1, g);
-  box(4.4, 2.7, 0.25, mat('#3d4744', { metalness: 0.3 }), 0, 1.35, lz + LD / 2 + 0.15, g);
+  // the entrance doors: two pairs of glass doors in green-grey steel frames, a transom above, push bars,
+  // and the card reader on its post beside them
+  { const fz = lz + LD / 2 + 0.12, fr = mat('#3d4a46', { metalness: 0.5, roughness: 0.4 }), dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.3, depthWrite: false });
+    for (const cx of [-1.3, 1.3]) {
+      box(2.3, 2.5, 0.06, dg, cx, 1.25, fz, g);
+      for (const dx of [-1.15, 0, 1.15]) box(0.1, 2.5, 0.12, fr, cx + dx, 1.25, fz, g);
+      box(2.4, 0.12, 0.12, fr, cx, 2.5, fz, g); box(2.4, 0.18, 0.12, fr, cx, 0.09, fz, g);
+      for (const dx of [-0.35, 0.35]) box(0.04, 0.9, 0.06, mat('#c9cdd0', { metalness: 0.8 }), cx + dx, 1.1, fz + 0.1, g);
+    }
+    box(5.0, 0.6, 0.06, dg, 0, 2.9, fz, g); box(5.1, 0.12, 0.12, fr, 0, 3.22, fz, g);
+    for (const dx of [-2.55, 2.55]) box(0.14, 3.3, 0.14, fr, dx, 1.65, fz, g);
+    // card reader
+    box(0.12, 1.15, 0.12, mat('#8b9094', { metalness: 0.6 }), 3.2, 0.58, fz + 0.4, g);
+    box(0.16, 0.24, 0.07, mat('#1d2124'), 3.2, 1.25, fz + 0.44, g);
+    box(0.08, 0.05, 0.02, glow(mat('#33ff88', { emissive: '#33ff88', emissiveIntensity: 0.8 }), 0.8, 1.5), 3.2, 1.33, fz + 0.48, g);
+    // green emergency-exit sign and a small round 'automatic door' sticker
+    box(0.5, 0.22, 0.04, glow(mat('#1fa14b', { emissive: '#1fa14b', emissiveIntensity: 0.5 }), 0.5, 1.2), 0, 3.0, fz + 0.06, g);
+  }
   // glass stair tower poking above U's roof
   const T = new THREE.Group(); box(6, 17, 6, new THREE.MeshStandardMaterial({ color: '#cfe0e6', emissive: '#6a5a3a', emissiveIntensity: 0.25, roughness: 0.1 }), 0, 8.5, 0, T);
   for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) box(0.2, 17, 0.2, dark, dx, 8.5, dz, T);
@@ -611,8 +628,11 @@ function restaurantTerrace(scene) {
   // tables on the terrace
   for (let i = 0; i < 6; i++) for (const o of [2.9, 5.0]) { const [x, z] = at(2.5 + i * 4.2, o); const t = new THREE.Group(); scene.add(t); picnic(t, 0, 0, ry + Math.PI / 2); t.position.set(x, Hh, z); }
   // the white sculpture by the steps
-  const sc = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 14), mat('#f4f4f2', { roughness: 0.3 })); sc.scale.set(1, 1.5, 1);
-  const [sx, sz] = at(12.5, D - 0.8); sc.position.set(sx, Hh + 0.8, sz); sc.castShadow = true; scene.add(sc);
+  // polished steel drop: a wide round belly drawn up into a point, on a low dark base
+  const prof = new THREE.SplineCurve([[0.001, 0], [0.3, 0.01], [0.44, 0.14], [0.47, 0.32], [0.4, 0.5], [0.26, 0.66], [0.14, 0.8], [0.06, 0.93], [0.015, 1.03], [0.001, 1.08]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(40);
+  const sc = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), new THREE.MeshStandardMaterial({ color: '#e9ecef', metalness: 1, roughness: 0.08 }));
+  const [sx, sz] = at(12.5, D - 0.8); sc.position.set(sx, Hh, sz); sc.castShadow = true; scene.add(sc);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.08, 24), mat('#2e3236')); base.position.set(sx, Hh + 0.04, sz); scene.add(base);
   // steel benches on the square in front, backs to the terrace, and heather bowls
   for (const t of [2, 12.5, 24]) { const [x, z] = at(t, D + 2.6); bench(scene, x, z, ry, true); }
   for (const t of [3.2, 9, 16, 22]) { const [x, z] = at(t, D + 0.9); planterAt(scene, x, z); }
