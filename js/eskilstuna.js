@@ -2,7 +2,7 @@
 // Frame: E is the east corner of the building by the roundabout; U runs along the river-side facade to the north-west,
 // V points into the building (south-west). Building h (podium) comes from OSM; the stepped upper floors are added here.
 import * as THREE from 'three';
-import { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, facadeMat, totem } from './campus.js?v=202612260134';
+import { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, facadeMat, totem } from './campus.js?v=202612260140';
 
 const E = [-42, -13], U = [-0.83, -0.56], V = [-0.56, 0.83];
 const W = (t, v) => [E[0] + U[0] * t + V[0] * v, E[1] + U[1] * t + V[1] * v];
