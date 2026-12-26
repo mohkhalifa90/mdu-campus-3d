@@ -872,10 +872,20 @@ export function facadeStyle(b, x, z) {
 }
 
 // a campus building as one mesh: roof (group 0) and wall quads grouped by facade style
+// the Hus T/U lobby stands in front of U; U's wall must not show inside it
+const inLobby = (x, z) => { const dx = x + 36.352, dz = z + 47.628, c = Math.cos(0.379), sn = Math.sin(0.379), lx = dx * c - dz * sn, lzz = dx * sn + dz * c; return lx > -13.2 && lx < 13.2 && lzz > 0.9 && lzz < 7.6; };
 export function campusGeometry(b, inPoly) {
   const P = b.pts, h = b.h, keys = [], parts = {};
+  const SEG = [];
   for (let i = 0; i < P.length; i++) {
-    const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < 0.05) continue;
+    const p = P[i], q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.05) continue;
+    const n = b.id === '95150996' ? Math.max(1, Math.ceil(L / 1)) : 1;
+    for (let k = 0; k < n; k++) { const a = [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n], c = [p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n];
+      if (b.id === '95150996' && inLobby((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)) { SEG.push(null); continue; } SEG.push([a, c, i]); }
+  }
+  for (const sg of SEG) {
+    if (!sg) continue;
+    const [p, q] = sg, dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < 0.02) continue;
     let nx = dz / L, nz = -dx / L; const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
     const flip = inPoly(mx + nx * 0.15, mz + nz * 0.15, P);
     const k = facadeStyle(b, mx, mz); (parts[k] ||= { pos: [], nor: [], uv: [], u: 0 });
