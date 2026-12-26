@@ -223,7 +223,7 @@ function downlightTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); return t;
 }
 function tuEntrance(scene) {
-  const g = new THREE.Group(), glass = WARM_GLASS(), dark = mat('#2c3134'), post = mat('#4a3426', { roughness: 0.8 }), steel = mat('#8b9094', { metalness: 0.5 });
+  const g = new THREE.Group(); g.name = 'tuLobby'; const _u = 0, glass = WARM_GLASS(), dark = mat('#2c3134'), post = mat('#4a3426', { roughness: 0.8 }), steel = mat('#8b9094', { metalness: 0.5 });
   // the lobby: two storeys of clear glass in a fine dark grid, and behind it a bright hall
   // (ceiling downlights, a gallery with a glass balustrade upstairs, warm walls)
   const LW = 26, LD = 6, LH = 9.2, lz = 4.2, front = lz + LD / 2;
@@ -237,6 +237,25 @@ function tuEntrance(scene) {
   box(LW, 1.0, 0.05, new THREE.MeshStandardMaterial({ color: '#cfe0e3', transparent: true, opacity: 0.35 }), 0, 5.3, lz + LD / 2 - 2.2, g);
   box(LW, 0.06, 0.08, mat('#c9cdd0', { metalness: 0.6 }), 0, 5.82, lz + LD / 2 - 2.2, g);
   for (const xx of [-8, -1, 6]) { box(0.6, 4.5, 0.6, mat('#e9e6df'), xx, 2.3, lz - 0.6, g); }       // columns
+  // inside the hall: the festive paper decorations hanging in rows, a tree with lights, orange sofas, plants, a reception desk
+  { let sd = 12; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const cols = ['#d63a2f', '#f2a33a', '#ffffff', '#e8622c'], strM = mat('#555'), glowB = glow(mat('#ffd59a', { emissive: '#ffd59a', emissiveIntensity: 0.6 }), 0.6, 1.8);
+    for (let xx = -12; xx <= 12; xx += 1.6) for (const zz of [lz - 1.8, lz + 0.2, lz + 1.9]) {
+      const h = 0.6 + r() * 1.8, y = LH - 0.4 - h;
+      box(0.01, h, 0.01, strM, xx, y + h / 2, zz, g);
+      const b = new THREE.Mesh(r() < 0.5 ? new THREE.SphereGeometry(0.18 + r() * 0.12, 10, 8) : new THREE.OctahedronGeometry(0.22 + r() * 0.1), mat(cols[(r() * 4) | 0], { roughness: 0.7 }));
+      b.position.set(xx + (r() - 0.5) * 0.5, y, zz); g.add(b);
+    }
+    // the tree
+    const tg = new THREE.Group(); for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.3 - k * 0.28, 1.2, 10), mat('#2f5a35')); c.position.y = 0.9 + k * 0.75; tg.add(c); }
+    for (let k = 0; k < 26; k++) { const a = r() * 6.28, hh = 0.5 + r() * 3, rad = (1.3 - (hh - 0.5) * 0.36) * 0.95; const L = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), glowB); L.position.set(Math.cos(a) * rad, hh, Math.sin(a) * rad); tg.add(L); }
+    tg.position.set(-9.5, 0.1, lz - 1.2); g.add(tg);
+    // sofas and plants
+    const sofa = mat('#e2622c', { roughness: 0.8 });
+    for (const [xx, zz] of [[-4.5, lz + 1.6], [2.5, lz + 1.6], [8.5, lz - 1.5]]) { box(2.2, 0.45, 0.8, sofa, xx, 0.33, zz, g); box(2.2, 0.5, 0.18, sofa, xx, 0.75, zz - 0.32, g); }
+    for (const [xx, zz] of [[-6.5, lz - 2], [4.5, lz - 2], [11, lz + 1]]) { box(0.5, 0.5, 0.5, mat('#4a4a48'), xx, 0.3, zz, g); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), mat('#3f7a3a', { flatShading: true })); pl.position.set(xx, 1.1, zz); g.add(pl); }
+    box(3.2, 1.05, 0.7, mat('#c9a77c'), 0.5, 0.55, lz - 2.1, g); box(3.3, 0.06, 0.8, mat('#f0ede6'), 0.5, 1.1, lz - 2.1, g);
+  }
   const skin = new THREE.MeshStandardMaterial({ color: '#c3d6dc', roughness: 0.03, metalness: 0.4, transparent: true, opacity: 0.22, depthWrite: false });
   box(LW, LH, 0.06, skin, 0, LH / 2, front, g);
   box(LW + 0.6, 0.6, LD + 0.8, dark, 0, LH + 0.3, lz, g);
