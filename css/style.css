@@ -51,3 +51,6 @@ button{font:inherit;cursor:pointer}
 .modes a.camp:hover{background:rgba(0,0,0,.06)}
 
 body.video .top,body.video .help,body.video .foot,body.video .card,body.video .joy{display:none!important}
+
+.lbl.mdu{border-color:#e8622c;background:#fff7f2;font-size:13px}
+.lbl.mdu::after{border-color:#e8622c}
