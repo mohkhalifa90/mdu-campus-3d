@@ -774,10 +774,12 @@ function karhuset(scene, b, inPoly) {
   box(4.4, 0.15, 1.6, mat('#8a8f93', { metalness: 0.5 }), 0, 3.55, 2.1, g);
   box(3.2, 3.2, 0.1, mat('#2f78c4'), 0, 1.6, 1.42, g);
   for (let i = 0; i < 14; i++) box(0.05, 2.9, 0.06, mat('#d9e6f2'), -1.4 + i * 0.215, 1.55, 1.5, g);
-  { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, 256, 160);
-    x.fillStyle = '#0c2d5e'; x.fillRect(48, 12, 160, 96); x.strokeStyle = '#2b8fe0'; x.lineWidth = 12; for (const y of [40, 64, 88]) { x.beginPath(); x.moveTo(58, y); x.bezierCurveTo(110, y - 26, 150, y + 18, 198, y - 10); x.stroke(); }
-    x.fillStyle = '#111'; x.font = '700 24px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 128, 142);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.75), mat('#fff', { map: t })); sg.position.set(0, BH - 1.6, 1.46); g.add(sg); }
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 128);
+    x.fillStyle = '#29abe2'; x.fillRect(12, 14, 100, 100); x.fillStyle = '#ffffff';
+    for (const [y, w] of [[34, 12], [62, 13], [90, 12]]) { x.beginPath(); x.moveTo(12, y + w); x.bezierCurveTo(40, y - 8, 70, y + 22, 112, y - 6); x.lineTo(112, y + 4); x.bezierCurveTo(72, y + 30, 40, y + 2, 12, y + w + 12); x.closePath(); x.fill(); }
+    x.fillStyle = '#111'; x.font = '900 46px Arial'; x.fillText('MÄLARDALENS', 128, 62); x.font = '800 30px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 318, 108);
+    x.fillRect(132, 97, 56, 3); x.fillRect(448, 97, 56, 3);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), mat('#fff', { map: t })); sg.position.set(0, BH - 1.4, 1.46); g.add(sg); }
   const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.2, 0), new THREE.Vector2(BW / 2 + 1.2, 0), new THREE.Vector2(0, 2.6)]);
   const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
   g.add(new THREE.Mesh(gg, [roofM, soffit]));
