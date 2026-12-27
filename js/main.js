@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612270521';
-import { addEskilstuna } from './eskilstuna.js?v=202612270521';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612271924';
+import { addEskilstuna } from './eskilstuna.js?v=202612271924';
+import { createGuide } from './guide.js?v=202612271924';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -158,7 +159,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612270521')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612271924')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -456,7 +457,9 @@ function setMode(m) {
     let p = walkStart(); camera.position.set(p[0], 1.7, p[1]);
     const r = DATA.buildings.find(b => b.label === 'R'); const c = r ? centroid(r.pts) : [0, 0];
     yaw = Math.atan2(-(c[0] - p[0]), -(c[1] - p[1])); pitch = 0.05; applyLook();
+    if (guide) guide.start(camera, lookAt);
   } else {
+    if (guide) guide.stop();
     document.exitPointerLock?.();
     camera.position.set(CAMPUS_CENTER.x - 230, 210, CAMPUS_CENTER.z + 260); orbit.target.copy(CAMPUS_CENTER); orbit.update();
   }
@@ -472,6 +475,13 @@ function walkStart() {
   return base;
 }
 function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
+let guide = null;
+// turn the walking camera towards a point (smoothly when k is given)
+function lookAt(x, z, k) {
+  const want = Math.atan2(-(x - camera.position.x), -(z - camera.position.z));
+  if (k == null) yaw = want; else { let d = want - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * k; }
+  pitch += (0.02 - pitch) * (k == null ? 1 : k); applyLook();
+}
 document.getElementById('mFly').onclick = () => setMode('fly');
 document.getElementById('mWalk').onclick = () => setMode('walk');
 
@@ -558,14 +568,21 @@ const VIDEO = new URLSearchParams(location.search).has('video');   // for filmin
 if (VIDEO) document.body.classList.add('video');
 function loop() {
   if (VIDEO && window.__pause) return requestAnimationFrame(loop);
-  const dt = Math.min(0.05, clock.getDelta());
-  if (mode === 'fly') orbit.update(); else walkStep(dt);
+  const dt = Math.min(window.__fast ? 0.4 : 0.05, clock.getDelta());   // __fast: only for automated previews
+  if (mode === 'fly') orbit.update();
+  else {
+    const moved = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || stick.x || stick.y;
+    if (guide && guide.touring && moved) guide.cancel();
+    if (!(guide && guide.touring)) walkStep(dt);
+    if (guide) guide.update(dt, camera, lookAt, clock.elapsedTime, (x, z) => !insideBuilding(x, z, 0.6));
+  }
   renderer.render(scene, camera);
   placeLabels();
   requestAnimationFrame(loop);
 }
 
 build().then(() => {
+  if (VAS) guide = createGuide(scene);
   resize(); setMode('fly'); loop();
   document.getElementById('loading').classList.add('done');
 }).catch(err => {
