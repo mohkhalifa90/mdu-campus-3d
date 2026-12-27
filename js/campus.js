@@ -747,6 +747,14 @@ function courtyard(scene) {
   for (const t of [8, 20, 34, 48]) { const [x, z] = at(t, -15.2); bench(scene, x, z, Math.atan2(N[0], N[1]), true); }
 }
 
+function studentkarTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 128);
+    x.fillStyle = '#29abe2'; x.fillRect(12, 14, 100, 100); x.fillStyle = '#ffffff';
+    for (const [y, w] of [[34, 12], [62, 13], [90, 12]]) { x.beginPath(); x.moveTo(12, y + w); x.bezierCurveTo(40, y - 8, 70, y + 22, 112, y - 6); x.lineTo(112, y + 4); x.bezierCurveTo(72, y + 30, 40, y + 2, 12, y + w + 12); x.closePath(); x.fill(); }
+    x.fillStyle = '#111'; x.font = '900 46px Arial'; x.fillText('MÄLARDALENS', 128, 62); x.font = '800 30px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 318, 108);
+    x.fillRect(132, 97, 56, 3); x.fillRect(448, 97, 56, 3);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 // Kårhuset details: wide eaves with a timber soffit, the tall glass bay with yellow frames and its own gable, the banner, bike racks
 function karhuset(scene, b, inPoly) {
   const P = b.pts, h = b.h, soffit = mat('#c9965a', { roughness: 0.7 }), roofM = mat('#5b5f63'), yel = mat('#e2ad2a');
@@ -774,12 +782,7 @@ function karhuset(scene, b, inPoly) {
   box(4.4, 0.15, 1.6, mat('#8a8f93', { metalness: 0.5 }), 0, 3.55, 2.1, g);
   box(3.2, 3.2, 0.1, mat('#2f78c4'), 0, 1.6, 1.42, g);
   for (let i = 0; i < 14; i++) box(0.05, 2.9, 0.06, mat('#d9e6f2'), -1.4 + i * 0.215, 1.55, 1.5, g);
-  { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 128);
-    x.fillStyle = '#29abe2'; x.fillRect(12, 14, 100, 100); x.fillStyle = '#ffffff';
-    for (const [y, w] of [[34, 12], [62, 13], [90, 12]]) { x.beginPath(); x.moveTo(12, y + w); x.bezierCurveTo(40, y - 8, 70, y + 22, 112, y - 6); x.lineTo(112, y + 4); x.bezierCurveTo(72, y + 30, 40, y + 2, 12, y + w + 12); x.closePath(); x.fill(); }
-    x.fillStyle = '#111'; x.font = '900 46px Arial'; x.fillText('MÄLARDALENS', 128, 62); x.font = '800 30px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 318, 108);
-    x.fillRect(132, 97, 56, 3); x.fillRect(448, 97, 56, 3);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), mat('#fff', { map: t })); sg.position.set(0, BH - 1.5, 1.75); g.add(sg); }
+  { const t = studentkarTex(); const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), mat('#fff', { map: t })); sg.position.set(0, BH - 1.5, 1.75); g.add(sg); }
   const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.2, 0), new THREE.Vector2(BW / 2 + 1.2, 0), new THREE.Vector2(0, 2.6)]);
   const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
   g.add(new THREE.Mesh(gg, [roofM, soffit]));
