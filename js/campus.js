@@ -782,7 +782,16 @@ function karhuset(scene, b, inPoly) {
   const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
   g.add(new THREE.Mesh(gg, [roofM, soffit]));
   // the A-board by the door
-  box(0.9, 1.4, 0.08, mat('#cfe6f5'), 1.2, 0.7, 3.2, g);
+  { const c = document.createElement('canvas'); c.width = 200; c.height = 300; const x = c.getContext('2d');
+    x.fillStyle = '#1fb0ec'; x.fillRect(0, 0, 200, 300); x.fillStyle = '#fff'; x.font = '900 20px Arial'; x.fillText('MISSING OUT THE', 12, 32); x.fillText('BENEFITS OF A', 12, 56); x.fillText('MEMBER?', 12, 80);
+    x.save(); x.translate(100, 125); x.rotate(-0.12); x.fillStyle = '#fff'; x.fillRect(-95, -24, 190, 48); x.fillStyle = '#1fb0ec'; x.font = '900 38px Arial'; x.textAlign = 'center'; x.fillText('MEMBER', 0, 14);
+    x.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = -95; i < 95; i += 7) x.fillRect(i, -24, 2, 48); x.restore();
+    x.fillStyle = '#fff'; x.font = '900 24px Arial'; x.fillText('BECOME A', 12, 196); x.fillText('MEMBER', 12, 224); x.fillText('TODAY', 12, 252);
+    x.font = '700 12px Arial'; x.fillText('MÄLARDALENS STUDENTKÅR', 12, 286);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pm = mat('#fff', { map: t }), fr = mat('#2a2e31', { metalness: 0.4 });
+    const board = new THREE.Group();
+    for (const sd of [1, -1]) { const pnl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.35, 0.04), [fr, fr, fr, fr, pm, pm]); pnl.position.set(0, 0.72, sd * 0.18); pnl.rotation.x = sd * 0.16; board.add(pnl); }
+    board.position.set(2.5, 0, 2.7); board.rotation.y = 0.3; g.add(board); }
   // the banner and a blue panel beside the bay
   const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 200; const x = c2.getContext('2d');
   const gr = x.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#0d2a6b'); gr.addColorStop(1, '#2a6fd0'); x.fillStyle = gr; x.fillRect(0, 0, 256, 200);
