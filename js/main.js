@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612270406';
-import { addEskilstuna } from './eskilstuna.js?v=202612270406';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612270409';
+import { addEskilstuna } from './eskilstuna.js?v=202612270409';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -158,7 +158,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612270406')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612270409')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -264,7 +264,7 @@ async function build() {
   {
     const B = VAS
       ? { stop: [-127.0, -104.1], to: 'Eskilstuna', bus: [-120.6, -106.3, -0.324, -0.947], path: [[-127.0, -104.1], [-86.5, 21.5], [-91, 25], [-91, 25], [-64, 13], [-45, -2], [-33, -24], [-31.5, -35.6]] }
-      : { stop: [19, 133], to: 'Västerås', bus: [13, 134.5, -0.848, -0.53], path: [[19, 133], [14, 125], [-17, 106], [-53, 83], [-72, 72], [-73, 67], [-28, -6], [-37, -14], [-45, -24], [-55.2, -29.2], [-76, -43]] };
+      : { stop: [19.5, 126.3], to: 'Västerås', bus: [15.6, 132.1, -0.848, -0.53], path: [[19.5, 126.3], [14, 125], [-17, 106], [-53, 83], [-72, 72], [-73, 67], [-28, -6], [-37, -14], [-45, -24], [-55.2, -29.2], [-76, -43]] };
     let len = 0; for (let i = 1; i < B.path.length; i++) len += Math.hypot(B.path[i][0] - B.path[i - 1][0], B.path[i][1] - B.path[i - 1][1]);
     const mins = Math.max(1, Math.round(len / 80));
     const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#9aa0a4', metalness: 0.6, roughness: 0.4 });
@@ -307,7 +307,7 @@ async function build() {
     for (let k = 0; k < 2; k++) { const b2 = a + (k ? 0.6 : -0.6); limb(ex, ey, ez, ex + Math.cos(b2) * 1.1, ey + 0.9 + tr() * 0.6, ez + Math.sin(b2) * 1.1, 0.04, 0.015); }
   }
   const treeG = mergeGeometries(parts);
-  const NO_TREES = [[-120.6, -106.3, 12], [-77, 24, 5], [-22, -38, 13], [-38, -38, 15], [-2, 40, 13], [8, -18, 10], [4, 74, 14]];    // entrances, bridge foot, Omega
+  const NO_TREES = [[15.6, 132.1, 9], [-120.6, -106.3, 12], [-77, 24, 5], [-22, -38, 13], [-38, -38, 15], [-2, 40, 13], [8, -18, 10], [4, 74, 14]];    // entrances, bridge foot, Omega
   const spots = [];
   for (const a of DATA.areas) if (a.k === 'park' || a.k === 'campus') {
     const xs = a.pts.map(p => p[0]), zs = a.pts.map(p => p[1]);
