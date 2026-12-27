@@ -909,3 +909,36 @@ export function campusGeometry(b, inPoly) {
 }
 
 export { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, planterAt };
+
+// the MDU bus: a blue double-decker with dark window bands, the white operator panel and the orange wordmark
+export function mduBus() {
+  const L = 13.4, W = 2.55, H = 4.1;
+  const side = (flip) => {
+    const c = document.createElement('canvas'); c.width = 1072; c.height = 328; const x = c.getContext('2d');
+    x.fillStyle = '#1f6fd6'; x.fillRect(0, 0, 1072, 328);
+    const g = x.createLinearGradient(0, 0, 0, 328); g.addColorStop(0, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0.12)'); x.fillStyle = g; x.fillRect(0, 0, 1072, 328);
+    x.fillStyle = '#16202a'; x.fillRect(20, 24, 1032, 118); x.fillRect(20, 168, 1032, 78);           // upper and lower window bands
+    x.fillStyle = 'rgba(120,150,170,0.35)'; for (let i = 0; i < 9; i++) x.fillRect(40 + i * 112, 30, 4, 106);
+    const px = flip ? 760 : 40; x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(px, 150); x.lineTo(px + 270, 132); x.lineTo(px + 270, 250); x.lineTo(px, 250); x.fill();
+    x.fillStyle = '#1f6fd6'; x.font = '900 64px Arial'; x.fillText('Vy', px + 22, 222);
+    x.drawImage(logoCanvas(150, 90, null, '#e8622c', false), px + 110, 150);
+    x.fillStyle = '#e8622c'; x.font = '700 22px Arial'; x.fillText('MÄLARDALENS UNIVERSITET', flip ? 330 : 380, 236);
+    x.fillStyle = '#0f3e7d'; x.fillRect(0, 300, 1072, 28);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+  const front = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 400; const x = c.getContext('2d');
+    x.fillStyle = '#1f6fd6'; x.fillRect(0, 0, 256, 400); x.fillStyle = '#121a22'; x.fillRect(10, 20, 236, 150); x.fillRect(10, 190, 236, 140);
+    x.fillStyle = '#ff9a3c'; x.font = '700 26px Arial'; x.fillText('MDU Campus', 40, 60); x.fillStyle = '#fff'; x.fillRect(30, 350, 40, 16); x.fillRect(186, 350, 40, 16);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const roof = mat('#dfe3e7'), fm = mat('#ffffff', { map: front() });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(L, H - 0.5, W), [fm, mat('#1f6fd6'), roof, mat('#2a2f33'), mat('#ffffff', { map: side(false) }), mat('#ffffff', { map: side(true) })]);
+  body.position.y = 0.5 + (H - 0.5) / 2;
+  const g = new THREE.Group(); g.add(body);
+  const tyre = mat('#1b1d1f'), hub = mat('#b8bcc0', { metalness: 0.6 });
+  for (const dx of [-L / 2 + 2.6, L / 2 - 3.3, L / 2 - 4.7]) for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.32, 18), tyre); w.rotation.x = Math.PI / 2; w.position.set(dx, 0.5, s * (W / 2 - 0.12)); g.add(w);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.34, 12), hub); h.rotation.x = Math.PI / 2; h.position.copy(w.position); g.add(h);
+  }
+  g.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  return g;   // local x = length (front at +x), z = width
+}
