@@ -759,7 +759,7 @@ function karhuset(scene, b, inPoly) {
   // low pitched roof over the main wing
   const rg = gableRoof({ pts: [[73.7, -31.8], [114.4, -48.9], [122.5, -29.4], [81.8, -12.3]] }, h + 0.3); const rm = new THREE.Mesh(rg, roofM); rm.scale.y = 0.6; rm.position.y = (h + 0.3) * 0.4; rm.castShadow = true; scene.add(rm);
   // the glass bay on the west front
-  const a = [73.7, -31.8], c = [82.1, -12.3], L = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], n = [-u[1], u[0]];
+  const a = [73.7, -31.8], c = [114.4, -48.9], L = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], n = [-u[1], u[0]];
   const nn = inPoly(a[0] + u[0] * L / 2 + n[0] * 0.3, a[1] + u[1] * L / 2 + n[1] * 0.3, P) ? [-n[0], -n[1]] : n;
   const g = new THREE.Group(), BW = 7.4, BH = h + 3.5, gl = WARM_GLASS(), red = mat('#a63a2c');
   // two tall glass towers in yellow frames either side of the entrance
@@ -789,11 +789,14 @@ function karhuset(scene, b, inPoly) {
   x.fillStyle = '#fff'; x.font = '900 42px Georgia'; x.fillText('Kårhuset', 22, 52); x.font = '15px Arial'; ['Restaurang', 'Pub', 'Studentaktiviteter'].forEach((t, i) => x.fillText(t, 24, 82 + i * 20));
   x.fillStyle = 'rgba(255,255,255,0.25)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(30 + i * 26, 190, 14, Math.PI, 0); x.fill(); }
   const bt = new THREE.CanvasTexture(c2); bt.colorSpace = THREE.SRGBColorSpace;
-  const ban = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.6), mat('#fff', { map: bt })); ban.position.set(BW / 2 + 3.5, h - 2.6, 0.12); g.add(ban);
+  // the banner hangs on the short front towards the square
+  { const f0 = [73.7, -31.8], f1 = [82.1, -12.3], fl = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]), fu = [(f1[0] - f0[0]) / fl, (f1[1] - f0[1]) / fl]; let fn = [-fu[1], fu[0]];
+    const fm = [(f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2]; if (inPoly(fm[0] + fn[0] * 0.3, fm[1] + fn[1] * 0.3, P)) fn = [-fn[0], -fn[1]];
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.1), mat('#fff', { map: bt })); ban.position.set(fm[0] + fn[0] * 0.15, h - 3.4, fm[1] + fn[1] * 0.15); ban.rotation.y = Math.atan2(fn[0], fn[1]); scene.add(ban); }
   // bike racks in front
   const steel = mat('#9aa0a4', { metalness: 0.6 });
   for (let i = 0; i < 10; i++) { const hp = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 12, Math.PI), steel); hp.position.set(-BW / 2 - 2 - i * 0.9, 0, 3.4); g.add(hp); }
-  const mid = [a[0] + u[0] * L * 0.55, a[1] + u[1] * L * 0.55];
+  const mid = [a[0] + u[0] * L * 0.28, a[1] + u[1] * L * 0.28];
   g.position.set(mid[0], 0, mid[1]); g.rotation.y = Math.atan2(nn[0], nn[1]);
   scene.add(shade(g));
   // hedges along the side
