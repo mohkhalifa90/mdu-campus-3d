@@ -30,37 +30,46 @@ function character() {
   const ink = new THREE.MeshBasicMaterial({ color: '#2a1a14', side: THREE.BackSide });
   const g = new THREE.Group(), parts = [];
   const add = (mesh, parent = g, outline = true) => { parent.add(mesh); if (outline) parts.push(mesh); return mesh; };
-  const skin = m('#e9b48f'), hoodie = m('#f25a0c'), hoodieD = m('#c94a0a'), pants = m('#2d3440'), shoe = m('#ffffff'), sole = m('#ff9a3c');
+  const skin = m('#e2ae86'), jacket = m('#f25a0c'), shirt = m('#f6f7f9'), pants = m('#16181c'), shoe = m('#1d1f22'), sole = m('#55595e'), hairM = m('#221813');
   const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14);
-  // legs
+  // legs: black trousers, dark shoes
   const legL = new THREE.Group(), legR = new THREE.Group();
   for (const [leg, x] of [[legL, -0.13], [legR, 0.13]]) {
     const l = add(new THREE.Mesh(cap(0.1, 0.36), pants), leg); l.position.y = -0.24;
-    const sh = add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), shoe), leg); sh.scale.set(1, 0.65, 1.45); sh.position.set(0, -0.5, 0.05);
-    const so = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 16), sole); so.scale.z = 1.5; so.position.set(0, -0.56, 0.05); leg.add(so);
+    const sh = add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), shoe), leg); sh.scale.set(1, 0.6, 1.5); sh.position.set(0, -0.5, 0.05);
+    const so = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 16), sole); so.scale.z = 1.5; so.position.set(0, -0.555, 0.05); leg.add(so);
     leg.position.set(x, 0.62, 0); g.add(leg);
   }
-  // body: a round hoodie with a front pocket and the wordmark
-  const body = add(new THREE.Mesh(cap(0.3, 0.32), hoodie)); body.scale.set(1, 1, 0.82); body.position.y = 0.95;
-  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.02), hoodieD); pocket.position.set(0, 0.82, 0.245); g.add(pocket);
-  { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '900 46px Arial'; x.textAlign = 'center'; x.fillText('mdu', 64, 48);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.14), new THREE.MeshBasicMaterial({ map: t, transparent: true })); w.position.set(0, 1.02, 0.252); g.add(w); }
-  for (const x of [-0.05, 0.05]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), m('#ffffff')); st.position.set(x, 1.15, 0.24); g.add(st); }
-  // arms with round hands
-  const armL = new THREE.Group(), armR = new THREE.Group();
-  for (const [arm, x] of [[armL, -0.36], [armR, 0.36]]) {
-    const a = add(new THREE.Mesh(cap(0.085, 0.3), hoodie), arm); a.position.y = -0.2;
-    const h = add(new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), skin), arm); h.position.y = -0.43;
+  // body: white shirt with a collar, an open dark jacket over it, a black belt
+  const body = add(new THREE.Mesh(cap(0.29, 0.32), jacket)); body.scale.set(1, 1, 0.8); body.position.y = 0.96;
+  const front = new THREE.Mesh(cap(0.15, 0.34), shirt); front.scale.set(1, 1, 0.5); front.position.set(0, 0.98, 0.17); g.add(front);
+  for (let i = 0; i < 4; i++) { const bt = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), m('#c9ccd2')); bt.position.set(0, 0.84 + i * 0.09, 0.245); g.add(bt); }
+  for (const sx of [-1, 1]) { const col = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.02), shirt); col.position.set(sx * 0.07, 1.25, 0.2); col.rotation.set(-0.4, 0, sx * 0.5); g.add(col);
+    const lap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.04), jacket); lap.position.set(sx * 0.15, 1.02, 0.215); lap.rotation.z = sx * -0.12; g.add(lap); }
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.06, 24), m('#0e0f11')); belt.scale.z = 0.8; belt.position.y = 0.72; g.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.02), m('#b9bec4')); buckle.position.set(0, 0.72, 0.215); g.add(buckle);
+  // lanyard: a blue strap round the neck and a student card on the chest
+  { const strap = m('#1f3f8f');
+    for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.3, 0.01), strap); st.position.set(sx * 0.055, 1.1, 0.235); st.rotation.z = sx * -0.2; g.add(st); }
+    const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 96, 128); x.fillStyle = '#e8622c'; x.fillRect(0, 0, 96, 30); x.fillStyle = '#fff'; x.font = '900 24px Arial'; x.textAlign = 'center'; x.fillText('mdu', 48, 23);
+    x.fillStyle = '#222'; x.font = '700 22px Arial'; x.fillText('Fedaa', 48, 80); x.fillStyle = '#29abe2'; x.fillRect(14, 96, 68, 8);
+    const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace;
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.01), [m('#fff'), m('#fff'), m('#fff'), m('#fff'), new THREE.MeshBasicMaterial({ map: ct }), m('#fff')]); card.position.set(0, 0.87, 0.252); g.add(card); }
+  // arms in jacket sleeves, round hands with a thumb
+  const armL = new THREE.Group(), armR = new THREE.Group(), thumbs = [];
+  for (const [arm, x] of [[armL, -0.35], [armR, 0.35]]) {
+    const a = add(new THREE.Mesh(cap(0.085, 0.3), jacket), arm); a.position.y = -0.2;
+    const h = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), skin), arm); h.position.y = -0.43;
+    const th = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.06, 4, 8), skin), arm); th.position.set(x < 0 ? 0.03 : -0.03, -0.37, 0.06); th.visible = false; thumbs.push(th);
     arm.position.set(x, 1.18, 0); arm.rotation.z = x < 0 ? -0.12 : 0.12; g.add(arm);
   }
-  // big head inside the hood
-  const head = new THREE.Group(); head.position.y = 1.58; g.add(head);
+  // big head with short dark hair
+  const head = new THREE.Group(); head.position.y = 1.56; g.add(head);
   const face = add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 20), skin), head); face.scale.set(1, 0.95, 0.95);
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.35, 28, 20, Math.PI * 0.82, Math.PI * 1.36, 0, Math.PI * 0.66), new THREE.MeshToonMaterial({ color: '#f25a0c', gradientMap: ramp, side: THREE.DoubleSide })); hood.position.set(0, 0.03, -0.05); hood.rotation.x = -0.25; head.add(hood);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 10, 32, Math.PI * 0.9), hoodie); rim.rotation.set(-0.25, 0, Math.PI * 0.05); rim.position.set(0, 0.06, 0.07); head.add(rim);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.305, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.3), m('#3a2418')); hair.position.set(0, 0.03, 0.0); hair.rotation.x = 0.12; head.add(hair);
-  for (const x of [-0.25, 0.25]) { const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.18, 4, 8), m('#3a2418')); lock.position.set(x * 1.02, -0.08, 0.02); head.add(lock); }
+  const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.31, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), hairM), head); hair.position.set(0, 0.03, -0.02); hair.rotation.x = -0.25;
+  const quiff = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), hairM); quiff.scale.set(1.6, 0.6, 1); quiff.position.set(0.03, 0.24, 0.12); head.add(quiff);
+  for (const x of [-0.27, 0.27]) { const ear = add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), skin), head); ear.scale.set(0.6, 1, 0.8); ear.position.set(x, 0, 0); }
   // eyes with highlights, brows, cheeks and a smile
   for (const x of [-0.105, 0.105]) {
     const w = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); w.scale.set(0.85, 1, 0.5); w.position.set(x, 0.02, 0.255); head.add(w);
@@ -70,8 +79,6 @@ function character() {
     const ck = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#f39a8a', transparent: true, opacity: 0.7 })); ck.scale.set(1.2, 0.7, 0.3); ck.position.set(x * 1.45, -0.08, 0.255); head.add(ck);
   }
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16, Math.PI), new THREE.MeshBasicMaterial({ color: '#7a2a1a' })); smile.rotation.z = Math.PI; smile.scale.set(1, 0.55, 1); smile.position.set(0, -0.07, 0.282); head.add(smile);
-  // backpack
-  const pack = add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.44, 0.16), m('#29abe2'))); pack.position.set(0, 1.0, -0.3);
   // dark outline on every main part (inverted hull)
   for (const p of parts) { const o = new THREE.Mesh(p.geometry, ink); o.scale.setScalar(1.06); p.add(o); }
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: '#e8622c', transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
@@ -82,11 +89,45 @@ function character() {
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); tag.scale.set(0.8, 0.2, 1); tag.position.y = 2.18; tag.renderOrder = 10; g.add(tag); }
   g.traverse(o => { if (o.isMesh && o.material !== ink) o.castShadow = true; });
   g.scale.setScalar(1.05);
-  g.userData = { legL, legR, armL, armR, head };
+  g.userData = { legL, legR, armL, armR, head, thumbs };
   return g;
 }
 
-export function createGuide(scene) {
+// grid A* on 1 m cells through free space, then straightened where the way is clear
+function findPath(free, a, b) {
+  const near = p => { if (free(p[0], p[1])) return p; for (let r = 1; r <= 8; r++) for (let k = 0; k < 16; k++) { const x = p[0] + Math.cos(k / 16 * 6.283) * r, z = p[1] + Math.sin(k / 16 * 6.283) * r; if (free(x, z)) return [x, z]; } return p; };
+  a = near(a); b = near(b);
+  const clear = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 0.35); for (let i = 1; i < n; i++) if (!free(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return false; return true; };
+  if (clear(a, b)) return [b];
+  const C = 1, pad = 30, x0 = Math.min(a[0], b[0]) - pad, z0 = Math.min(a[1], b[1]) - pad;
+  const W = Math.ceil((Math.max(a[0], b[0]) + pad - x0) / C), H = Math.ceil((Math.max(a[1], b[1]) + pad - z0) / C);
+  const id = (i, j) => j * W + i, cx = i => x0 + (i + 0.5) * C, cz = j => z0 + (j + 0.5) * C;
+  const ok = new Int8Array(W * H).fill(-1), okAt = (i, j) => { const k = id(i, j); if (ok[k] < 0) ok[k] = free(cx(i), cz(j)) ? 1 : 0; return ok[k] === 1; };
+  const si = Math.floor((a[0] - x0) / C), sj = Math.floor((a[1] - z0) / C), gi = Math.floor((b[0] - x0) / C), gj = Math.floor((b[1] - z0) / C);
+  ok[id(si, sj)] = 1; ok[id(gi, gj)] = 1;   // start and goal cells always count as open
+  const gs = new Float32Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1), open = [[0, si, sj]]; gs[id(si, sj)] = 0;
+  const h = (i, j) => Math.hypot(i - gi, j - gj);
+  let found = false, guard = 0; let gi2 = gi, gj2 = gj;
+  while (open.length && guard++ < 60000) {
+    let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    const [, i, j] = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+    if (Math.abs(i - gi) <= 1 && Math.abs(j - gj) <= 1) { found = true; gi2 = i; gj2 = j; break; }
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= H || !okAt(ni, nj)) continue;
+      if (di && dj && (!okAt(i + di, j) || !okAt(i, j + dj))) continue;
+      const g2 = gs[id(i, j)] + (di && dj ? 1.414 : 1); if (g2 >= gs[id(ni, nj)]) continue;
+      gs[id(ni, nj)] = g2; from[id(ni, nj)] = id(i, j); open.push([g2 + h(ni, nj), ni, nj]);
+    }
+  }
+  if (!found) return [b];
+  const cells = []; for (let k = id(gi2, gj2); k >= 0 && k !== id(si, sj); k = from[k]) cells.push([cx(k % W), cz(Math.floor(k / W))]);
+  cells.reverse(); cells.push(b);
+  const out = []; let cur = a, k = 0;                       // keep only the corners
+  while (k < cells.length) { let far = k; for (let m = cells.length - 1; m > k; m--) if (clear(cur, cells[m])) { far = m; break; } out.push(cells[far]); cur = cells[far]; k = far + 1; }
+  return out;
+}
+
+export function createGuide(scene, free = () => true) {
   const me = character(); me.name = 'fedaa'; scene.add(me);
   const ui = document.createElement('div'); ui.className = 'guide'; ui.hidden = true;
   ui.innerHTML = `<div class="gb"><i class="gw">Fedaa · Mälardalens Studentkår</i><b class="gt"></b><p class="gx"></p></div>
@@ -101,15 +142,19 @@ export function createGuide(scene) {
     $('.gn').textContent = `${i + 1} / ${STOPS.length}`; $('.gp').disabled = i === 0;
     $('.gnx').textContent = i === STOPS.length - 1 ? 'Start again ↺' : 'Next stop ›'; talking = 2.5;
   }
+  function plan(points) {
+    const out = []; let cur = [pos.x, pos.y];
+    for (const p of points) { const seg = findPath(free, cur, p); out.push(...seg); cur = out[out.length - 1]; }
+    return out;
+  }
   function go(i) {
-    // queue the walk: whatever is left of the current walk, then the route to the next stop
     idx = (i + STOPS.length) % STOPS.length;
     const S = STOPS[idx];
-    path = idx === 0 ? [...path, ...[...STOPS].reverse().flatMap(T => [T.at, ...((T.via || []).slice().reverse())]).slice(1), S.at] : [...path, ...(S.via || []), S.at];
+    path = plan(idx === 0 ? [S.at] : [...(S.via || []), S.at]);
     touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `On our way to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`;
   }
   $('.gnx').onclick = e => { e.stopPropagation(); go(idx === STOPS.length - 1 ? 0 : idx + 1); };
-  $('.gp').onclick = e => { e.stopPropagation(); if (idx > 0) { idx--; const S = STOPS[idx]; path = [S.at]; touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; } };
+  $('.gp').onclick = e => { e.stopPropagation(); if (idx > 0) { idx--; const S = STOPS[idx]; path = plan([S.at]); touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; } };
 
   return {
     stops: STOPS,
@@ -136,12 +181,14 @@ export function createGuide(scene) {
         // at a stop: turn to face you, point at the building now and then
         const S = STOPS[idx], toCam = Math.atan2(cam.position.x - pos.x, cam.position.z - pos.y);
         let dr = toCam - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 3);
-        if (!touring && talking > 0) talking -= dt;
+        if (!touring && talking > 0) talking -= dt * 0.6;
         void S;
       }
       const sw = moving ? Math.sin(t * 9) * 0.55 : 0;
       U.legL.rotation.x = sw; U.legR.rotation.x = -sw; U.armL.rotation.x = -sw * 0.8;
-      U.armR.rotation.x = moving ? sw * 0.8 : (talking > 0 ? -2.4 + Math.sin(t * 6) * 0.35 : 0);
+      const talk = !moving && talking > 0;
+      U.armR.rotation.x = moving ? sw * 0.8 : (talk ? -0.5 + Math.sin(t * 3) * 0.12 : 0);
+      U.armR.rotation.z = 0.12; U.armL.rotation.z = -0.12;
       me.children.forEach(o => { if (o.type === 'Mesh' && o.geometry.type === 'RingGeometry') o.material.opacity = 0.35 + 0.3 * Math.sin(t * 3); });
       me.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.05 : 0; U.head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 1.5) * 0.04;
     },

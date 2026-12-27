@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612271938';
-import { addEskilstuna } from './eskilstuna.js?v=202612271938';
-import { createGuide } from './guide.js?v=202612271938';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612271954';
+import { addEskilstuna } from './eskilstuna.js?v=202612271954';
+import { createGuide } from './guide.js?v=202612271954';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -159,7 +159,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612271938')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612271954')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -332,6 +332,7 @@ async function build() {
       spots.push([x, z, 0.8 + rnd() * 0.5]);
     }
   }
+  for (const [x, z] of spots) OBST.push([x, z, 0.9]);
   const trunks = new THREE.InstancedMesh(treeG, new THREE.MeshStandardMaterial({ color: '#5a5048', roughness: 1 }), spots.length);
   const crowns = new THREE.Group();
   const M = new THREE.Matrix4();
@@ -354,7 +355,7 @@ async function build() {
   }
   for (const [x, z] of lampAt.slice(0, 120)) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6), poleM); p.position.set(x, 2.3, z); scene.add(p);
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.15, 0.22, 16), headM.clone()); h.position.set(x, 4.7, z); scene.add(h); LAMPS.push(h);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.15, 0.22, 16), headM.clone()); h.position.set(x, 4.7, z); scene.add(h); LAMPS.push(h); OBST.push([x, z, 0.4]);
   }
   setTime(timeOfDay);
 }
@@ -582,7 +583,11 @@ function loop() {
 }
 
 build().then(() => {
-  if (VAS) guide = createGuide(scene);
+  if (VAS) {
+    const water = DATA.areas.filter(a => a.k === 'water');
+    const free = (x, z, r = 0.55) => !insideBuilding(x, z, r) && !OBST.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or + r) && !water.some(a => inPoly(x, z, a.pts));
+    guide = createGuide(scene, free);
+  }
   resize(); setMode('fly'); loop();
   document.getElementById('loading').classList.add('done');
 }).catch(err => {

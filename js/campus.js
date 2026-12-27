@@ -4,6 +4,8 @@ import * as THREE from 'three';
 
 // the campus streets run at about 67° in this frame (Vasagatan, Gurksaltargatan)
 const GRID = THREE.MathUtils.degToRad(67);
+// obstacles the guide must walk around: [x, z, radius]
+export const OBST = []; const ob = (x, z, r) => OBST.push([x, z, r]);
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
 
 // colour of a wall point, by building and position (what the photos show)
@@ -346,7 +348,7 @@ function flags(scene) {
   const dir = new THREE.Vector2(0.93, -0.37);                              // along U's south front
   for (let i = 0; i < 4; i++) {
     const px = -40 + dir.x * i * 5, pz = -30 + dir.y * i * 5;
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 12, 8), pole); p.position.set(px, 6, pz); p.castShadow = true; scene.add(p);
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 12, 8), pole); p.position.set(px, 6, pz); ob(px, pz, 0.4); p.castShadow = true; scene.add(p);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6, 6, 1), i % 2 ? mm : fm);          // Swedish, MDU, Swedish, MDU
     f.position.set(px + 1.35, 11, pz); f.castShadow = true;
     const pos = f.geometry.attributes.position; for (let k = 0; k < pos.count; k++) pos.setZ(k, Math.sin(pos.getX(k) * 2.2) * 0.18);
@@ -434,7 +436,7 @@ function parking(scene, areas, rnd, inPoly) {
         const tg = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3, 6), bark); tr.position.y = 1.5; tg.add(tr);
         for (let k = 0; k < 6; k++) { const an = k * 1.05 + rnd(), len = 1.3 + rnd(), br = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, len, 4), bark), tl = 0.35 + rnd() * 0.3;
           br.position.set(Math.cos(an) * Math.sin(tl) * len / 2, 2.6 + rnd() * 0.6 + Math.cos(tl) * len / 2, Math.sin(an) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(an) * tl, 0, -Math.cos(an) * tl); tg.add(br); }
-        tg.position.set(x + ux * 2.5, 0.18, z + uz * 2.5); scene.add(shade(tg));
+        tg.position.set(x + ux * 2.5, 0.18, z + uz * 2.5); scene.add(shade(tg)); ob(x, z, 5);
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.6, 6), mat('#b9bec2', { metalness: 0.6 })); pole.position.set(x - ux * 2.5, 2.3, z - uz * 2.5); scene.add(pole);
         const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.14, 0.2, 14), glow(mat('#d9dcdf', { emissive: '#ffd59a', emissiveIntensity: 0.1 }), 0.1, 2.2)); hd.position.set(x - ux * 2.5, 4.7, z - uz * 2.5); scene.add(hd);
       } }
@@ -472,16 +474,16 @@ function bench(scene, x, z, ry, metal = false) {
     box(0.05, 0.05, 0.52, steel, sx, 0.42, -0.06, g); box(0.06, 0.04, 0.45, steel, sx, 0.66, -0.03, g);         // seat rail, armrest
     box(0.04, 0.24, 0.04, steel, sx, 0.54, 0.17, g);
   }
-  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g)); ob(x, z, 1.1);
 }
 function picnic(scene, x, z, ry) {
   const g = new THREE.Group(), steel = mat('#5a3d28'), top = mat('#9a6a42', { roughness: 0.75 });
   box(1.8, 0.06, 0.8, top, 0, 0.75, 0, g); box(1.8, 0.05, 0.3, top, 0, 0.45, 0.65, g); box(1.8, 0.05, 0.3, top, 0, 0.45, -0.65, g);
   for (const sz of [-0.8, 0.8]) { const bk = box(1.8, 0.28, 0.05, top, 0, 0.75, sz, g); bk.rotation.x = sz * 0.12; }
   for (const sx of [-0.8, 0.8]) { box(0.06, 0.75, 0.06, steel, sx, 0.37, 0, g); box(0.06, 0.06, 1.6, steel, sx, 0.4, 0, g); }
-  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g));
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(shade(g)); ob(x, z, 1.3);
 }
-function bin(scene, x, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12), mat('#7c8286', { metalness: 0.5 })); m.position.set(x, 0.45, z); m.castShadow = true; scene.add(m); }
+function bin(scene, x, z) { ob(x, z, 0.4); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12), mat('#7c8286', { metalness: 0.5 })); m.position.set(x, 0.45, z); m.castShadow = true; scene.add(m); }
 function furniture(scene) {
   const face = (fx, fz) => Math.atan2(fx, fz);
   // round the raised pool on the wide square in front of R: dark steel benches facing the water
@@ -656,7 +658,7 @@ function restaurantTerrace(scene) {
   for (const t of [2, 12.5, 25.5]) { const [x, z] = at(t, D + 2.6); bench(scene, x, z, ry, true); }
   for (const t of [3.2, 9, 16, 22]) { const [x, z] = at(t, D + 0.9); planterAt(scene, x, z); }
 }
-function planterAt(scene, x, z) { const g = new THREE.Group(); planter(g, 0, 0); g.position.set(x, 0, z); scene.add(shade(g)); }
+function planterAt(scene, x, z) { ob(x, z, 1); const g = new THREE.Group(); planter(g, 0, 0); g.position.set(x, 0, z); scene.add(shade(g)); }
 
 // along R's front under the bridge: a low planted strip in the ground (no benches) and bike racks
 function rFrontPlanting(scene, R, inPoly) {
@@ -719,7 +721,7 @@ function libraryWalk(scene) {
     const tg = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 3.4, 6), bark); tr.position.y = 1.7; tg.add(tr);
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.06, len, 5), bark), tilt = 0.5 + r() * 0.4;
       br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 3 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2); br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); tg.add(br); }
-    tg.position.set(tx, 0, tz); scene.add(shade(tg)); }
+    tg.position.set(tx, 0, tz); scene.add(shade(tg)); ob(tx, tz, 0.9); }
   // bare trees, like the rest of the campus in winter
   for (let v = -40; v <= LIB.v1; v += 6.5) {
     const [px, pz] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
@@ -727,9 +729,9 @@ function libraryWalk(scene) {
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.2, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark);
       const tilt = 0.6 + r() * 0.4; br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 2.6 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2);
       br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); g.add(br); }
-    g.position.set(px, 0, pz); scene.add(shade(g));
+    g.position.set(px, 0, pz); scene.add(shade(g)); ob(px, pz, 0.8);
   }
-  for (const v of [-20, -25]) { const [px, pz] = libW(-24.6, v); const dm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); dm.position.set(px, 1.8, pz); dm.castShadow = true; scene.add(dm);
+  for (const v of [-20, -25]) { const [px, pz] = libW(-24.6, v); ob(px, pz, 1.6); const dm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); dm.position.set(px, 1.8, pz); dm.castShadow = true; scene.add(dm);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(px, 3.7, pz); scene.add(cap); }
 }
 
@@ -827,7 +829,7 @@ function vasagatanWalk(scene) {
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 3.2, 6), bark); tr.position.y = 1.6; g.add(tr);
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.8 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark), tl = 0.45 + r() * 0.4;
       br.position.set(Math.cos(a) * Math.sin(tl) * len / 2, 2.8 + r() * 0.8 + Math.cos(tl) * len / 2, Math.sin(a) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(a) * tl, 0, -Math.cos(a) * tl); g.add(br); }
-    g.position.set(x, 0, z); scene.add(shade(g));
+    g.position.set(x, 0, z); scene.add(shade(g)); ob(x, z, 0.8);
   }
 }
 
