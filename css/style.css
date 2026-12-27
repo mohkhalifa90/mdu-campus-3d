@@ -68,3 +68,18 @@ body.video .top,body.video .help,body.video .foot,body.video .card,body.video .j
 .guide button.gp{background:#fff;color:#333;padding:9px 13px}.guide button:disabled{opacity:.4;cursor:default}
 body.video .guide{display:none}
 .guide .gw{display:block;font-style:normal;font-size:11px;font-weight:700;color:#29abe2;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+/* phones: brand on one line, the mode bar on its own row below, the hint at the bottom (it fades away) */
+@media (max-width:600px){
+  .top{flex-direction:column;align-items:stretch;gap:8px}
+  .brand{display:flex;align-items:baseline;gap:8px;padding:6px 10px;white-space:nowrap;overflow:hidden}
+  .brand b{display:inline;font-size:15px}
+  .brand span{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+  .modes{justify-content:space-between}
+  .modes button,.modes a.camp{flex:1;justify-content:center;text-align:center;padding:9px 6px;font-size:15px}
+  .modes #mTime{flex:0 0 44px}
+  .help{top:auto;bottom:calc(64px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:none;text-align:center;transition:opacity .6s}
+  .help.fade{opacity:0;pointer-events:none}
+  .guide{bottom:calc(52px + env(safe-area-inset-bottom))}
+  .guide .gb p{font-size:13px}
+}
+@media (max-width:600px){.modes a.camp{white-space:nowrap;font-size:14px}}

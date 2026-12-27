@@ -833,8 +833,20 @@ function vasagatanWalk(scene) {
   }
 }
 
+// the north entrance of T/U on the courtyard: glass doors in the east wing
+function tuNorthDoor(scene) {
+  const g = new THREE.Group(), fr = mat('#3d4a46', { metalness: 0.5 }), dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
+  box(4.4, 3.2, 0.5, glow(mat('#f2dcb5', { emissive: '#ffd59a', emissiveIntensity: 0.35 }), 0.35, 1.2), 0, 1.6, -0.25, g);
+  box(3.8, 2.6, 0.06, dg, 0, 1.3, 0.1, g);
+  for (const dx of [-1.9, 0, 1.9]) box(0.14, 2.6, 0.2, fr, dx, 1.3, 0.12, g);
+  box(4, 0.14, 0.2, fr, 0, 2.6, 0.12, g); box(4.8, 0.22, 1.6, mat('#2c3134'), 0, 3.0, 0.8, g);
+  box(0.12, 1.15, 0.12, mat('#8b9094', { metalness: 0.6 }), 2.5, 0.58, 0.5, g); box(0.16, 0.24, 0.07, mat('#1d2124'), 2.5, 1.25, 0.54, g);
+  g.position.set(-47.3, 0, -76.4); g.rotation.y = Math.atan2(-0.867, 0.498);
+  scene.add(shade(g));
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); tuNorthDoor(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   const KH = DATA.buildings.find(b => b.id === '92201504'); if (KH) karhuset(scene, KH, inPoly);
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
