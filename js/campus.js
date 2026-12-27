@@ -347,7 +347,7 @@ function flags(scene) {
   const pole = mat('#f4f4f4', { metalness: 0.3 });
   const dir = new THREE.Vector2(0.93, -0.37);                              // along U's south front
   for (let i = 0; i < 4; i++) {
-    const px = -40 + dir.x * i * 5, pz = -30 + dir.y * i * 5;
+    const px = -33.6 + 0.37 * (7 + i * 4.5) - 0.93 * 7.5, pz = -38.2 + 0.93 * (7 + i * 4.5) + 0.37 * 7.5;   // a row beside the walk to the entrance
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 12, 8), pole); p.position.set(px, 6, pz); ob(px, pz, 0.4); p.castShadow = true; scene.add(p);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6, 6, 1), i % 2 ? mm : fm);          // Swedish, MDU, Swedish, MDU
     f.position.set(px + 1.35, 11, pz); f.castShadow = true;
@@ -833,7 +833,7 @@ function vasagatanWalk(scene) {
   }
 }
 
-// the north entrance of T/U on the courtyard: glass doors in the east wing
+// the north entrance of T/U: glass doors at the head of the courtyard, facing the water channel
 function tuNorthDoor(scene) {
   const g = new THREE.Group(), fr = mat('#3d4a46', { metalness: 0.5 }), dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
   box(4.4, 3.2, 0.5, glow(mat('#f2dcb5', { emissive: '#ffd59a', emissiveIntensity: 0.35 }), 0.35, 1.2), 0, 1.6, -0.25, g);
@@ -841,7 +841,7 @@ function tuNorthDoor(scene) {
   for (const dx of [-1.9, 0, 1.9]) box(0.14, 2.6, 0.2, fr, dx, 1.3, 0.12, g);
   box(4, 0.14, 0.2, fr, 0, 2.6, 0.12, g); box(4.8, 0.22, 1.6, mat('#2c3134'), 0, 3.0, 0.8, g);
   box(0.12, 1.15, 0.12, mat('#8b9094', { metalness: 0.6 }), 2.5, 0.58, 0.5, g); box(0.16, 0.24, 0.07, mat('#1d2124'), 2.5, 1.25, 0.54, g);
-  g.position.set(-47.3, 0, -76.4); g.rotation.y = Math.atan2(-0.867, 0.498);
+  g.position.set(-58.0, 0, -50.8); g.rotation.y = Math.atan2(-0.354, -0.936);
   scene.add(shade(g));
 }
 

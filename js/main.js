@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612272009';
-import { addEskilstuna } from './eskilstuna.js?v=202612272009';
-import { createGuide } from './guide.js?v=202612272009';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612272018';
+import { addEskilstuna } from './eskilstuna.js?v=202612272018';
+import { createGuide } from './guide.js?v=202612272018';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -159,7 +159,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612272009')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612272018')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -265,7 +265,7 @@ async function build() {
   {
     const B = VAS
       ? { stop: [-127.0, -104.1], to: 'Eskilstuna', bus: [-120.6, -106.3, -0.324, -0.947],
-          routes: [{ name: 'T/U north', path: [[-127.0, -104.1], [-99.9, -113.5], [-82.9, -68.6], [-51.5, -66.2], [-48.9, -75.5]] },
+          routes: [{ name: 'T/U north', path: [[-127.0, -104.1], [-99.9, -113.5], [-82.9, -68.6], [-67.3, -58.4], [-58.7, -52.5]] },
                    { name: 'T/U main', path: [[-127.0, -104.1], [-86.5, 21.5], [-91, 25], [-64, 13], [-45, -2], [-33, -24], [-31.5, -35.6]] }] }
       : { stop: [19.5, 126.3], to: 'Västerås', bus: [15.6, 132.1, -0.848, -0.53],
           routes: [{ name: 'Drottninggatan', path: [[19.5, 126.3], [14, 125], [-17, 106], [-53, 83], [-72, 72], [-73, 67], [-67, 56], [-69, 41.5], [-71.2, 36.3]] },
