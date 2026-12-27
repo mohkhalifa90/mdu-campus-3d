@@ -747,9 +747,77 @@ function courtyard(scene) {
   for (const t of [8, 20, 34, 48]) { const [x, z] = at(t, -15.2); bench(scene, x, z, Math.atan2(N[0], N[1]), true); }
 }
 
+// Kårhuset details: wide eaves with a timber soffit, the tall glass bay with yellow frames and its own gable, the banner, bike racks
+function karhuset(scene, b, inPoly) {
+  const P = b.pts, h = b.h, soffit = mat('#c9965a', { roughness: 0.7 }), roofM = mat('#5b5f63'), yel = mat('#e2ad2a');
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; let nx = dz / L, nz = -dx / L; if (inPoly(mx + nx * 0.15, mz + nz * 0.15, P)) { nx = -nx; nz = -nz; }
+    const e = new THREE.Mesh(new THREE.BoxGeometry(L + 3, 0.35, 2.2), [roofM, roofM, roofM, soffit, roofM, roofM]);
+    e.position.set(mx + nx * 1.1, h + 0.15, mz + nz * 1.1); e.rotation.y = -Math.atan2(dz, dx); e.castShadow = true; scene.add(e);
+  }
+  // low pitched roof over the main wing
+  const rg = gableRoof({ pts: [[73.7, -31.8], [114.4, -48.9], [122.5, -29.4], [81.8, -12.3]] }, h + 0.3); const rm = new THREE.Mesh(rg, roofM); rm.scale.y = 0.6; rm.position.y = (h + 0.3) * 0.4; rm.castShadow = true; scene.add(rm);
+  // the glass bay on the west front
+  const a = [73.7, -31.8], c = [82.1, -12.3], L = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], n = [-u[1], u[0]];
+  const nn = inPoly(a[0] + u[0] * L / 2 + n[0] * 0.3, a[1] + u[1] * L / 2 + n[1] * 0.3, P) ? [-n[0], -n[1]] : n;
+  const g = new THREE.Group(), BW = 7.4, BH = h + 3.5, gl = WARM_GLASS(), red = mat('#a63a2c');
+  // two tall glass towers in yellow frames either side of the entrance
+  for (const sx of [-2.75, 2.75]) {
+    box(1.9, BH, 1.6, gl, sx, BH / 2, 0.8, g);
+    for (const dx of [-0.95, 0.95]) box(0.2, BH, 1.7, yel, sx + dx, BH / 2, 0.8, g);
+    for (let y = 0.1; y < BH; y += 1.55) box(2.05, 0.18, 1.7, yel, sx, y, 0.8, g);
+  }
+  // between them: red boarding, a canopy, the blue barred doors, the union sign at the top
+  box(3.6, BH, 1.4, red, 0, BH / 2, 0.7, g);
+  for (let y = 4; y < BH; y += 1.6) box(3.6, 0.12, 0.05, yel, 0, y, 1.42, g);
+  box(4.4, 0.15, 1.6, mat('#8a8f93', { metalness: 0.5 }), 0, 3.55, 2.1, g);
+  box(3.2, 3.2, 0.1, mat('#2f78c4'), 0, 1.6, 1.42, g);
+  for (let i = 0; i < 14; i++) box(0.05, 2.9, 0.06, mat('#d9e6f2'), -1.4 + i * 0.215, 1.55, 1.5, g);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, 256, 160);
+    x.fillStyle = '#0c2d5e'; x.fillRect(48, 12, 160, 96); x.strokeStyle = '#2b8fe0'; x.lineWidth = 12; for (const y of [40, 64, 88]) { x.beginPath(); x.moveTo(58, y); x.bezierCurveTo(110, y - 26, 150, y + 18, 198, y - 10); x.stroke(); }
+    x.fillStyle = '#111'; x.font = '700 24px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 128, 142);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.75), mat('#fff', { map: t })); sg.position.set(0, BH - 1.6, 1.46); g.add(sg); }
+  const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.2, 0), new THREE.Vector2(BW / 2 + 1.2, 0), new THREE.Vector2(0, 2.6)]);
+  const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
+  g.add(new THREE.Mesh(gg, [roofM, soffit]));
+  // the A-board by the door
+  box(0.9, 1.4, 0.08, mat('#cfe6f5'), 1.2, 0.7, 3.2, g);
+  // the banner and a blue panel beside the bay
+  const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 200; const x = c2.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#0d2a6b'); gr.addColorStop(1, '#2a6fd0'); x.fillStyle = gr; x.fillRect(0, 0, 256, 200);
+  x.fillStyle = '#fff'; x.font = '900 42px Georgia'; x.fillText('Kårhuset', 22, 52); x.font = '15px Arial'; ['Restaurang', 'Pub', 'Studentaktiviteter'].forEach((t, i) => x.fillText(t, 24, 82 + i * 20));
+  x.fillStyle = 'rgba(255,255,255,0.25)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(30 + i * 26, 190, 14, Math.PI, 0); x.fill(); }
+  const bt = new THREE.CanvasTexture(c2); bt.colorSpace = THREE.SRGBColorSpace;
+  const ban = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.6), mat('#fff', { map: bt })); ban.position.set(BW / 2 + 3.5, h - 2.6, 0.12); g.add(ban);
+  // bike racks in front
+  const steel = mat('#9aa0a4', { metalness: 0.6 });
+  for (let i = 0; i < 10; i++) { const hp = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 12, Math.PI), steel); hp.position.set(-BW / 2 - 2 - i * 0.9, 0, 3.4); g.add(hp); }
+  const mid = [a[0] + u[0] * L * 0.55, a[1] + u[1] * L * 0.55];
+  g.position.set(mid[0], 0, mid[1]); g.rotation.y = Math.atan2(nn[0], nn[1]);
+  scene.add(shade(g));
+  // hedges along the side
+  const hedge = mat('#3f5f3a', { roughness: 1 });
+  for (const t of [0.15, 0.9]) { const hm = new THREE.Mesh(new THREE.BoxGeometry(5, 1.6, 1), hedge); hm.position.set(a[0] + u[0] * L * t + nn[0] * 1.5, 0.8, a[1] + u[1] * L * t + nn[1] * 1.5); hm.rotation.y = -Math.atan2(u[1], u[0]); scene.add(hm); }
+}
+
+// the tree-lined walk along Vasagatan from the MDU bus stop to the library (as on the car-free-campus map)
+function vasagatanWalk(scene) {
+  const bark = mat('#5a5048', { roughness: 1 }), A = [-124, -100], B = [-93, 18], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [u[1], -u[0]];
+  let sd = 21; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let d = 6; d < L; d += 9) for (const off of [3.6]) {
+    const x = A[0] + u[0] * d + n[0] * off, z = A[1] + u[1] * d + n[1] * off, g = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 3.2, 6), bark); tr.position.y = 1.6; g.add(tr);
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.8 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark), tl = 0.45 + r() * 0.4;
+      br.position.set(Math.cos(a) * Math.sin(tl) * len / 2, 2.8 + r() * 0.8 + Math.cos(tl) * len / 2, Math.sin(a) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(a) * tl, 0, -Math.cos(a) * tl); g.add(br); }
+    g.position.set(x, 0, z); scene.add(shade(g));
+  }
+}
+
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
+  const KH = DATA.buildings.find(b => b.id === '92201504'); if (KH) karhuset(scene, KH, inPoly);
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
   DRIVES = DATA.roads.filter(r => ['service', 'residential', 'unclassified', 'tertiary', 'living_street'].includes(r.t));
   parking(scene, DATA.areas, rnd, inPoly);
@@ -853,6 +921,14 @@ STYLES.whiteOld = () => facadeTex(6, H, (R, G) => {
   for (let i = 1; i < 4; i++) R(0.5 + i * 1.25, 0.6, 0.12, 12.2, '#6b4a2e');
   for (const y of [3.4, 6.6, 9.8]) R(0.5, y, 5, 0.14, '#6b4a2e');
 });
+// Kårhuset: falu-red vertical boarding, yellow window frames, a blue band at street level
+STYLES.karhus = () => facadeTex(6, H, (R, G, x) => {
+  R(0, 0, 6, H, '#a63a2c'); x.fillStyle = 'rgba(60,15,10,0.35)'; for (let i = 0; i < 6; i += 0.18) x.fillRect(i * PX, 0, 1, H * PX);
+  R(0, 0, 6, 0.4, '#6d6a63');
+  R(0.4, 1.0, 2.2, 2.0, '#e2ad2a'); G(0.5, 1.1, 2.0, 1.8);
+  R(3.4, 0.4, 2.2, 3.0, '#2f6fb0'); for (let i = 3.4; i < 5.6; i += 0.25) R(i, 0.4, 0.05, 3.0, '#255a92');
+  for (const xx of [0.5, 3.5]) { R(xx - 0.1, 5.2, 2.2, 1.9, '#e2ad2a'); G(xx, 5.3, 2.0, 1.7); R(xx + 0.95, 5.3, 0.1, 1.7, '#e2ad2a'); }
+});
 const facadeCache = {};
 export const facadeTexFor = k => STYLES[k]();
 export const facadeMat = k => facadeCache[k] ||= (() => {
@@ -865,7 +941,7 @@ export function facadeStyle(b, x, z) {
   switch (b.id) {
     case '95150996': if (x < -45 && z < -30) return 'tRed'; if (x > 2) return 'uOrange'; return 'uWhite';
     case '1091932415': return z > 112 ? 'sodra' : 'rCream';
-    case '92201504': return 'brick';
+    case '92201504': return 'karhus';
     case '1230822775': { const t = (x + 42) * -0.83 + (z + 13) * -0.56; return t < 42 ? 'whiteOld' : 'checker'; }
   }
   return 'uWhite';
