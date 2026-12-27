@@ -721,7 +721,7 @@ function libraryWalk(scene) {
     const tg = new THREE.Group(), tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 3.4, 6), bark); tr.position.y = 1.7; tg.add(tr);
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.06, len, 5), bark), tilt = 0.5 + r() * 0.4;
       br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 3 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2); br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); tg.add(br); }
-    tg.position.set(tx, 0, tz); scene.add(shade(tg)); ob(tx, tz, 0.9); }
+    tg.position.set(tx, 0, tz); scene.add(shade(tg)); ob(tx, tz, 1.1); }
   // bare trees, like the rest of the campus in winter
   for (let v = -40; v <= LIB.v1; v += 6.5) {
     const [px, pz] = libW(-23.5 + r() * 1.2, v + r() * 1.5), g = new THREE.Group();
@@ -729,7 +729,7 @@ function libraryWalk(scene) {
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.6 + r() * 1.2, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark);
       const tilt = 0.6 + r() * 0.4; br.position.set(Math.cos(a) * Math.sin(tilt) * len / 2, 2.6 + r() * 0.8 + Math.cos(tilt) * len / 2, Math.sin(a) * Math.sin(tilt) * len / 2);
       br.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); g.add(br); }
-    g.position.set(px, 0, pz); scene.add(shade(g)); ob(px, pz, 0.8);
+    g.position.set(px, 0, pz); scene.add(shade(g)); ob(px, pz, 1.1);
   }
   for (const v of [-20, -25]) { const [px, pz] = libW(-24.6, v); ob(px, pz, 1.6); const dm = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.6, 20), mat('#9fa3a6', { roughness: 0.6 })); dm.position.set(px, 1.8, pz); dm.castShadow = true; scene.add(dm);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.25, 20), mat('#7d8184')); cap.position.set(px, 3.7, pz); scene.add(cap); }
@@ -829,7 +829,7 @@ function vasagatanWalk(scene) {
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 3.2, 6), bark); tr.position.y = 1.6; g.add(tr);
     for (let k = 0; k < 7; k++) { const a = k * 0.9 + r(), len = 1.8 + r() * 1.3, br = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, len, 5), bark), tl = 0.45 + r() * 0.4;
       br.position.set(Math.cos(a) * Math.sin(tl) * len / 2, 2.8 + r() * 0.8 + Math.cos(tl) * len / 2, Math.sin(a) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(a) * tl, 0, -Math.cos(a) * tl); g.add(br); }
-    g.position.set(x, 0, z); scene.add(shade(g)); ob(x, z, 0.8);
+    g.position.set(x, 0, z); scene.add(shade(g)); ob(x, z, 1.1);
   }
 }
 

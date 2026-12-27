@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const STOPS = [
   { at: [-124, -98], look: [-90, -20], title: 'The MDU bus',
     text: 'Hi! I’m Fedaa from the student union, and I’ll show you around Campus Västerås. The free MDU bus to Eskilstuna stops right here on Vasagatan. Follow me — the campus is a two-minute walk.' },
-  { at: [-82, 21], look: [-62, -12], via: [[-110, -62], [-94, 0], [-86, 18]], title: 'University Library',
+  { at: [-84, 19], look: [-62, -12], via: [[-125.5, -99.5], [-115.4, -68.2], [-104.4, -34.1], [-93.4, 0], [-88.5, 15]], title: 'University Library',
     text: 'This timber-and-glass building is the University Library: quiet reading rooms, group-study rooms, computers and printers. The library desk can help you find books and articles.' },
   { at: [-30, 6], look: [5, -15], via: [[-64, 13], [-45, 2]], title: 'The square and the bridge',
     text: 'The heart of the campus. The glass bridge links Hus U with Hus R, so you can cross between the buildings indoors. The benches round the pool are a favourite lunch spot.' },
@@ -175,6 +175,7 @@ export function createGuide(scene, free = () => true) {
         me.position.set(pos.x, 0, pos.y);
         // the camera follows a few metres behind, looking past the guide
         let back = 4.5, bx, bz; do { bx = pos.x - Math.sin(me.rotation.y) * back; bz = pos.y - Math.cos(me.rotation.y) * back; back -= 0.5; } while (back > 1.2 && !free(bx, bz));
+        if (!free(bx, bz)) { bx = cam.position.x; bz = cam.position.z; }
         cam.position.x += (bx - cam.position.x) * Math.min(1, dt * 2.5); cam.position.z += (bz - cam.position.z) * Math.min(1, dt * 2.5); cam.position.y = 1.7;
         setLook(pos.x + Math.sin(me.rotation.y) * 6, pos.y + Math.cos(me.rotation.y) * 6, 0.25);
       } else {

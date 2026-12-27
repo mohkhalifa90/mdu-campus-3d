@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612272018';
-import { addEskilstuna } from './eskilstuna.js?v=202612272018';
-import { createGuide } from './guide.js?v=202612272018';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612272028';
+import { addEskilstuna } from './eskilstuna.js?v=202612272028';
+import { createGuide } from './guide.js?v=202612272028';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -159,7 +159,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612272018')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612272028')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -332,7 +332,7 @@ async function build() {
       spots.push([x, z, 0.8 + rnd() * 0.5]);
     }
   }
-  for (const [x, z] of spots) OBST.push([x, z, 0.9]);
+  for (const [x, z] of spots) OBST.push([x, z, 1.2]);
   const trunks = new THREE.InstancedMesh(treeG, new THREE.MeshStandardMaterial({ color: '#5a5048', roughness: 1 }), spots.length);
   const crowns = new THREE.Group();
   const M = new THREE.Matrix4();
@@ -477,7 +477,7 @@ function walkStart() {
   return base;
 }
 function applyLook() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-let guide = null;
+let guide = null, guideFree = () => true;
 // turn the walking camera towards a point (smoothly when k is given)
 function lookAt(x, z, k) {
   const want = Math.atan2(-(x - camera.position.x), -(z - camera.position.z));
@@ -576,7 +576,7 @@ function loop() {
     const moved = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || stick.x || stick.y;
     if (guide && guide.touring && moved) guide.cancel();
     if (!(guide && guide.touring)) walkStep(dt);
-    if (guide) guide.update(dt, camera, lookAt, clock.elapsedTime, (x, z) => !insideBuilding(x, z, 0.6));
+    if (guide) guide.update(dt, camera, lookAt, clock.elapsedTime, guideFree);
   }
   renderer.render(scene, camera);
   placeLabels();
@@ -587,7 +587,7 @@ build().then(() => {
   if (VAS) {
     const water = DATA.areas.filter(a => a.k === 'water');
     const free = (x, z, r = 0.55) => !insideBuilding(x, z, r) && !OBST.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or + r) && !water.some(a => inPoly(x, z, a.pts));
-    guide = createGuide(scene, free);
+    guide = createGuide(scene, (x, z) => free(x, z, 0.7)); guideFree = (x, z) => free(x, z, 0.5);
   }
   resize(); setMode('fly'); loop();
   document.getElementById('loading').classList.add('done');
