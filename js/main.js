@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612270409';
-import { addEskilstuna } from './eskilstuna.js?v=202612270409';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus } from './campus.js?v=202612270425';
+import { addEskilstuna } from './eskilstuna.js?v=202612270425';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -158,7 +158,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612270409')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612270425')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -263,10 +263,15 @@ async function build() {
   // the free MDU bus between the campuses: its stop, and the walk from it to the main entrance
   {
     const B = VAS
-      ? { stop: [-127.0, -104.1], to: 'Eskilstuna', bus: [-120.6, -106.3, -0.324, -0.947], path: [[-127.0, -104.1], [-86.5, 21.5], [-91, 25], [-91, 25], [-64, 13], [-45, -2], [-33, -24], [-31.5, -35.6]] }
-      : { stop: [19.5, 126.3], to: 'Västerås', bus: [15.6, 132.1, -0.848, -0.53], path: [[19.5, 126.3], [14, 125], [-17, 106], [-53, 83], [-72, 72], [-73, 67], [-28, -6], [-37, -14], [-45, -24], [-55.2, -29.2], [-76, -43]] };
-    let len = 0; for (let i = 1; i < B.path.length; i++) len += Math.hypot(B.path[i][0] - B.path[i - 1][0], B.path[i][1] - B.path[i - 1][1]);
-    const mins = Math.max(1, Math.round(len / 80));
+      ? { stop: [-127.0, -104.1], to: 'Eskilstuna', bus: [-120.6, -106.3, -0.324, -0.947],
+          routes: [{ name: 'T/U north', path: [[-127.0, -104.1], [-99.9, -113.5], [-82.9, -68.6], [-44.5, -65.4]] },
+                   { name: 'T/U main', path: [[-127.0, -104.1], [-86.5, 21.5], [-91, 25], [-64, 13], [-45, -2], [-33, -24], [-31.5, -35.6]] }] }
+      : { stop: [19.5, 126.3], to: 'Västerås', bus: [15.6, 132.1, -0.848, -0.53],
+          routes: [{ name: 'Drottninggatan', path: [[19.5, 126.3], [14, 125], [-17, 106], [-53, 83], [-70, 70], [-58.8, 44], [-60, 25], [-62, 21.5]] },
+                   { name: 'Main entrance', path: [[19.5, 126.3], [14, 125], [-17, 106], [-53, 83], [-72, 72], [-73, 67], [-28, -6], [-37, -14], [-45, -24], [-55.2, -29.2], [-76, -43]] }] };
+    B.path = B.routes[0].path;
+    const walkMin = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return Math.max(1, Math.round(l / 80)); };
+    const mins = Math.min(...B.routes.map(r => walkMin(r.path)));
     const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#9aa0a4', metalness: 0.6, roughness: 0.4 });
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 8), steel); pole.position.y = 1.6; g.add(pole);
     const c = document.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d');
@@ -282,14 +287,21 @@ async function build() {
     scene.add(g);
     // the bus itself, waiting at the stop
     { const [bx, bz, ux, uz] = B.bus, bus = mduBus(); bus.position.set(bx, 0, bz); bus.rotation.y = -Math.atan2(uz, ux); scene.add(bus); walls.push([[bx + ux * 7 - uz * 1.4, bz + uz * 7 + ux * 1.4], [bx - ux * 7 - uz * 1.4, bz - uz * 7 + ux * 1.4], [bx - ux * 7 + uz * 1.4, bz - uz * 7 - ux * 1.4], [bx + ux * 7 + uz * 1.4, bz + uz * 7 - ux * 1.4]]); }
-    // dotted walking route to the entrance
+    // dotted walking routes to the nearest entrances, a green entrance marker at the end of each
     const dot = new THREE.CircleGeometry(0.55, 14); dot.rotateX(-Math.PI / 2);
-    const dm = new THREE.MeshBasicMaterial({ color: '#e8622c' }), pts = [];
-    for (let i = 1; i < B.path.length; i++) { const p = B.path[i - 1], q = B.path[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < l; d += 2.6) pts.push([p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]); }
-    const dots = new THREE.InstancedMesh(dot, dm, pts.length), M = new THREE.Matrix4();
-    pts.forEach(([px, pz], i) => { M.makeTranslation(px, 0.13, pz); dots.setMatrixAt(i, M); }); scene.add(dots);
+    const dm = new THREE.MeshBasicMaterial({ color: '#e8622c' }), M = new THREE.Matrix4();
+    for (const R of B.routes) {
+      const pts = [];
+      for (let i = 1; i < R.path.length; i++) { const p = R.path[i - 1], q = R.path[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let d = 0; d < l; d += 2.6) pts.push([p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]); }
+      const dots = new THREE.InstancedMesh(dot, dm, pts.length);
+      pts.forEach(([px, pz], i) => { M.makeTranslation(px, 0.13, pz); dots.setMatrixAt(i, M); }); scene.add(dots);
+      const [ex, ez] = R.path[R.path.length - 1];
+      const em = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshStandardMaterial({ color: '#1f8a4c', emissive: '#1f8a4c', emissiveIntensity: 0.4 })); em.position.set(ex, 3.4, ez); scene.add(em);
+      const er = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.6, 32), new THREE.MeshBasicMaterial({ color: '#1f8a4c', side: THREE.DoubleSide })); er.rotation.x = -Math.PI / 2; er.position.set(ex, 0.14, ez); scene.add(er);
+      labels.push({ el: addLabel(`🚪 ${R.name} · ${walkMin(R.path)} min`, 'ent'), pos: new THREE.Vector3(ex, 4.6, ez) });
+    }
     labels.push({ el: addLabel(`🚌 MDU bus → ${B.to}`, 'big'), pos: new THREE.Vector3(B.bus[0], 6.2, B.bus[1]) });
-    labels.push({ el: addLabel(`${mins} min walk to the entrance`, 'stop mdu'), pos: new THREE.Vector3(B.stop[0], 3.6, B.stop[1]) });
+    labels.push({ el: addLabel(`${mins} min walk to campus`, 'stop mdu'), pos: new THREE.Vector3(B.stop[0], 3.6, B.stop[1]) });
   }
 
   // trees: decoration only, scattered in parks and along the campus grounds (OSM has no trees here)
