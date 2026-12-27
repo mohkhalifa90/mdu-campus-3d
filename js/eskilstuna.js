@@ -2,7 +2,7 @@
 // Frame: E is the east corner of the building by the roundabout; U runs along the river-side facade to the north-west,
 // V points into the building (south-west). Building h (podium) comes from OSM; the stepped upper floors are added here.
 import * as THREE from 'three';
-import { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, facadeMat, totem } from './campus.js?v=202612270425';
+import { logoCanvas, glow, mat, box, shade, WARM_GLASS, bench, facadeMat, totem } from './campus.js?v=202612270428';
 
 const E = [-42, -13], U = [-0.83, -0.56], V = [-0.56, 0.83];
 const W = (t, v) => [E[0] + U[0] * t + V[0] * v, E[1] + U[1] * t + V[1] * v];
@@ -127,7 +127,23 @@ function paving(scene) {
   const m = new THREE.Mesh(g, mat('#ffffff', { map: t, roughness: 0.8 })); m.receiveShadow = true; scene.add(m);
 }
 
+// the side entrance on Drottninggatan, at the west end of the old white hall: glass doors under a dark canopy
+function sideEntrance(scene) {
+  const g = new THREE.Group(), dark = mat('#2c3134'), fr = mat('#3d4a46', { metalness: 0.5 });
+  const dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
+  box(4.2, 3.0, 0.5, glow(mat('#f2dcb5', { emissive: '#ffd59a', emissiveIntensity: 0.35 }), 0.35, 1.2), 0, 1.5, -0.2, g);   // the lit lobby behind the doors
+  box(3.6, 2.6, 0.06, dg, 0, 1.3, 0.12, g);
+  for (const dx of [-1.8, 0, 1.8]) box(0.14, 2.6, 0.2, fr, dx, 1.3, 0.14, g);
+  box(3.8, 0.14, 0.14, fr, 0, 2.6, 0.12, g);
+  box(4.6, 0.22, 1.8, dark, 0, 3.1, 0.9, g);
+  box(0.12, 1.15, 0.12, mat('#8b9094', { metalness: 0.6 }), 2.4, 0.58, 0.5, g);
+  box(0.16, 0.24, 0.07, mat('#1d2124'), 2.4, 1.25, 0.54, g);
+  g.position.set(-72.35, 0, 35.45); g.rotation.y = Math.atan2(0.855, 0.52);
+  scene.add(shade(g));
+}
+
 export function addEskilstuna(scene, DATA, { inPoly }) {
+  sideEntrance(scene);
   const B = DATA.buildings.find(b => b.id === '1230822775');
   paving(scene);
   if (B) { upperFloors(scene, B.h); entrance(scene); }
