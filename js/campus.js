@@ -779,7 +779,7 @@ function karhuset(scene, b, inPoly) {
     for (const [y, w] of [[34, 12], [62, 13], [90, 12]]) { x.beginPath(); x.moveTo(12, y + w); x.bezierCurveTo(40, y - 8, 70, y + 22, 112, y - 6); x.lineTo(112, y + 4); x.bezierCurveTo(72, y + 30, 40, y + 2, 12, y + w + 12); x.closePath(); x.fill(); }
     x.fillStyle = '#111'; x.font = '900 46px Arial'; x.fillText('MÄLARDALENS', 128, 62); x.font = '800 30px Arial'; x.textAlign = 'center'; x.fillText('STUDENTKÅR', 318, 108);
     x.fillRect(132, 97, 56, 3); x.fillRect(448, 97, 56, 3);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), mat('#fff', { map: t })); sg.position.set(0, BH - 1.4, 1.46); g.add(sg); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), mat('#fff', { map: t })); sg.position.set(0, BH - 1.5, 1.75); g.add(sg); }
   const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.2, 0), new THREE.Vector2(BW / 2 + 1.2, 0), new THREE.Vector2(0, 2.6)]);
   const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
   g.add(new THREE.Mesh(gg, [roofM, soffit]));
@@ -792,8 +792,8 @@ function karhuset(scene, b, inPoly) {
     x.font = '700 12px Arial'; x.fillText('MÄLARDALENS STUDENTKÅR', 12, 286);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pm = mat('#fff', { map: t }), fr = mat('#2a2e31', { metalness: 0.4 });
     const board = new THREE.Group();
-    for (const sd of [1, -1]) { const pnl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.35, 0.04), [fr, fr, fr, fr, pm, pm]); pnl.position.set(0, 0.72, sd * 0.18); pnl.rotation.x = sd * 0.16; board.add(pnl); }
-    board.position.set(2.5, 0, 2.7); board.rotation.y = 0.3; g.add(board); }
+    for (const sd of [1, -1]) { const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.85, 0.05), [fr, fr, fr, fr, pm, pm]); pnl.position.set(0, 0.97, sd * 0.18); pnl.rotation.x = sd * 0.14; pnl.position.z = sd * 0.24; board.add(pnl); }
+    board.position.set(2.75, 0, 2.9); board.rotation.y = 0.3; g.add(board); }
   // the banner and a blue panel beside the bay
   const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 200; const x = c2.getContext('2d');
   const gr = x.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#0d2a6b'); gr.addColorStop(1, '#2a6fd0'); x.fillStyle = gr; x.fillRect(0, 0, 256, 200);
@@ -802,7 +802,7 @@ function karhuset(scene, b, inPoly) {
   const bt = new THREE.CanvasTexture(c2); bt.colorSpace = THREE.SRGBColorSpace;
   // the banner hangs on the short front towards the square
   { const f0 = [73.7, -31.8], f1 = [82.1, -12.3], fl = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]), fu = [(f1[0] - f0[0]) / fl, (f1[1] - f0[1]) / fl]; let fn = [-fu[1], fu[0]];
-    const fm = [(f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2]; if (inPoly(fm[0] + fn[0] * 0.3, fm[1] + fn[1] * 0.3, P)) fn = [-fn[0], -fn[1]];
+    const fm = [f0[0] + (f1[0] - f0[0]) * 0.27, f0[1] + (f1[1] - f0[1]) * 0.27]; if (inPoly(fm[0] + fn[0] * 0.3, fm[1] + fn[1] * 0.3, P)) fn = [-fn[0], -fn[1]];
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.1), mat('#fff', { map: bt })); ban.position.set(fm[0] + fn[0] * 0.15, h - 3.4, fm[1] + fn[1] * 0.15); ban.rotation.y = Math.atan2(fn[0], fn[1]); scene.add(ban); }
   // bike racks in front
   const steel = mat('#9aa0a4', { metalness: 0.6 });
