@@ -54,3 +54,4 @@ body.video .top,body.video .help,body.video .foot,body.video .card,body.video .j
 
 .lbl.mdu{border-color:#e8622c;background:#fff7f2;font-size:13px}
 .lbl.mdu::after{border-color:#e8622c}
+.lbl.stop.mdu::before{content:"🚶 "}
