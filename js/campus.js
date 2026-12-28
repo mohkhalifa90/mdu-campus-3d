@@ -306,8 +306,8 @@ function pool(scene, areas) {
     const P = a.pts;
     for (let i = 0; i < P.length; i++) {
       const p = P[i], q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1) continue;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.6, 0.5, 0.6), rim);
-      m.position.set((p[0] + q[0]) / 2, 0.25, (p[1] + q[1]) / 2); m.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]); m.castShadow = m.receiveShadow = true; scene.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(L + 0.5, 0.3, 0.5), rim);
+      m.position.set((p[0] + q[0]) / 2, 0.15, (p[1] + q[1]) / 2); m.rotation.y = -Math.atan2(q[1] - p[1], q[0] - p[0]); m.castShadow = m.receiveShadow = true; scene.add(m);
     }
   }
 }
@@ -662,7 +662,7 @@ function planterAt(scene, x, z) { ob(x, z, 1); const g = new THREE.Group(); plan
 
 // along R's front under the bridge: a low planted strip in the ground (no benches) and bike racks
 function rFrontPlanting(scene, R, inPoly) {
-  const P = R.pts, shrub = mat('#557f3a', { roughness: 1 }), soil = mat('#4b3b30', { roughness: 1 }), steel = mat('#9aa0a4', { metalness: 0.6 });
+  const P = R.pts, shrub = mat('#7a4330', { roughness: 1 }), soil = mat('#4b3b30', { roughness: 1 }), steel = mat('#9aa0a4', { metalness: 0.6 });
   for (let i = 0; i < P.length; i++) {
     const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
     const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; if (L < 3 || mz < -8 || mz > 32 || mx > 16) continue;
@@ -766,28 +766,81 @@ function karhuset(scene, b, inPoly) {
     const e = new THREE.Mesh(new THREE.BoxGeometry(L + 3, 0.35, 2.2), [roofM, roofM, roofM, soffit, roofM, roofM]);
     e.position.set(mx + nx * 1.1, h + 0.15, mz + nz * 1.1); e.rotation.y = -Math.atan2(dz, dx); e.castShadow = true; scene.add(e);
   }
+  // the sloping metal roof strip that runs round the house between the two floors
+  { const cm = mat('#7a7f83', { metalness: 0.5, roughness: 0.5 }), tA = [73.7, -31.8], tC = [114.4, -48.9], tL = Math.hypot(tC[0] - tA[0], tC[1] - tA[1]);
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < 2) continue;
+      let nx = dz / L, nz = -dx / L; const mx0 = (p[0] + q[0]) / 2, mz0 = (p[1] + q[1]) / 2; if (inPoly(mx0 + nx * 0.15, mz0 + nz * 0.15, P)) { nx = -nx; nz = -nz; }
+      const isFront = Math.abs(p[0] - tA[0]) < 0.5 && Math.abs(q[0] - tC[0]) < 0.5;
+      const spans = isFront ? [[0, tL * 0.28 - 4.6], [tL * 0.28 + 4.6, L]] : [[0, L]];
+      for (const [t0, t1] of spans) { const tm = (t0 + t1) / 2, cx = p[0] + dx / L * tm, cz = p[1] + dz / L * tm;
+        const e = new THREE.Mesh(new THREE.BoxGeometry(t1 - t0, 0.12, 1.5), cm); e.position.set(cx + nx * 0.75, 3.55, cz + nz * 0.75); const ry = -Math.atan2(dz, dx), lz = [-dz / L, dx / L]; e.rotation.set(0, ry, 0); e.rotateX(0.3 * Math.sign(nx * lz[0] + nz * lz[1])); e.castShadow = true; scene.add(e);
+        const gut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, t1 - t0, 6), mat('#c9ccce', { metalness: 0.6 })); gut.rotation.z = Math.PI / 2; gut.rotation.y = -Math.atan2(dz, dx); gut.position.set(cx + nx * 1.5, 3.3, cz + nz * 1.5); scene.add(gut); }
+    } }
   // low pitched roof over the main wing
   const rg = gableRoof({ pts: [[73.7, -31.8], [114.4, -48.9], [122.5, -29.4], [81.8, -12.3]] }, h + 0.3); const rm = new THREE.Mesh(rg, roofM); rm.scale.y = 0.6; rm.position.y = (h + 0.3) * 0.4; rm.castShadow = true; scene.add(rm);
   // the glass bay on the west front
   const a = [73.7, -31.8], c = [114.4, -48.9], L = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], n = [-u[1], u[0]];
   const nn = inPoly(a[0] + u[0] * L / 2 + n[0] * 0.3, a[1] + u[1] * L / 2 + n[1] * 0.3, P) ? [-n[0], -n[1]] : n;
   const g = new THREE.Group(), BW = 7.4, BH = h + 3.5, gl = WARM_GLASS(), red = mat('#a63a2c');
-  // two tall glass towers in yellow frames either side of the entrance
-  for (const sx of [-2.75, 2.75]) {
-    box(1.9, BH, 1.6, gl, sx, BH / 2, 0.8, g);
-    for (const dx of [-0.95, 0.95]) box(0.2, BH, 1.7, yel, sx + dx, BH / 2, 0.8, g);
-    for (let y = 0.1; y < BH; y += 1.55) box(2.05, 0.18, 1.7, yel, sx, y, 0.8, g);
+  // the entrance tower: falu-red boarding in a yellow grid, a narrow glazed column in yellow frames either side,
+  // the blue barred double doors under a small canopy, opening-hours boards in the glass, the square union sign high up
+  for (const sx of [-2.45, 2.45]) {
+    box(1.1, BH, 1.6, gl, sx, BH / 2, 0.8, g);
+    for (const dx of [-0.55, 0.55]) box(0.16, BH, 1.7, yel, sx + dx, BH / 2, 0.8, g);
+    for (let y = 0.1; y < BH; y += 1.1) box(1.2, 0.14, 1.7, yel, sx, y, 0.8, g);
+    { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#121416'; x.fillRect(0, 0, 96, 128);
+      x.fillStyle = '#fff'; x.font = '700 13px Arial'; x.fillText('ÖPPETTIDER', 8, 20); x.font = '9px Arial'; ['Café', 'Mån–Fre', 'Pub', 'Ons, Tor, Fre'].forEach((t, i) => x.fillText(t, 8, 44 + i * 18));
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const bd = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.0), mat('#fff', { map: t })); bd.position.set(sx, 1.5, 1.66); g.add(bd); }
   }
-  // between them: red boarding, a canopy, the blue barred doors, the union sign at the top
-  box(3.6, BH, 1.4, red, 0, BH / 2, 0.7, g);
-  for (let y = 4; y < BH; y += 1.6) box(3.6, 0.12, 0.05, yel, 0, y, 1.42, g);
-  box(4.4, 0.15, 1.6, mat('#8a8f93', { metalness: 0.5 }), 0, 3.55, 2.1, g);
-  box(3.2, 3.2, 0.1, mat('#2f78c4'), 0, 1.6, 1.42, g);
-  for (let i = 0; i < 14; i++) box(0.05, 2.9, 0.06, mat('#d9e6f2'), -1.4 + i * 0.215, 1.55, 1.5, g);
-  { const t = studentkarTex(); const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), mat('#fff', { map: t })); sg.position.set(0, BH - 1.5, 1.75); g.add(sg); }
-  const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.2, 0), new THREE.Vector2(BW / 2 + 1.2, 0), new THREE.Vector2(0, 2.6)]);
-  const gg = new THREE.ExtrudeGeometry(gs, { depth: 4, bevelEnabled: false }); gg.translate(0, BH, -1.6);
+  box(3.8, BH, 1.4, red, 0, BH / 2, 0.7, g);
+  for (let y = 3.9; y < BH; y += 1.25) box(3.8, 0.12, 0.05, yel, 0, y, 1.42, g);
+  for (const dx of [-0.95, 0, 0.95]) box(0.12, BH - 3.9, 0.05, yel, dx, 3.9 + (BH - 3.9) / 2, 1.43, g);
+  box(4.6, 0.15, 1.5, mat('#8a8f93', { metalness: 0.5 }), 0, 3.4, 2.1, g);
+  box(3.6, 3.15, 0.1, mat('#5aa6e0'), 0, 1.58, 1.42, g);
+  for (let i = 0; i < 16; i++) box(0.05, 2.9, 0.06, mat('#d9ecfa'), -1.65 + i * 0.22, 1.55, 1.5, g);
+  box(0.04, 2.9, 0.08, mat('#2a4a6a'), 0, 1.55, 1.52, g);
+  box(0.55, 0.08, 0.02, glow(mat('#ffb36b', { emissive: '#ffb36b', emissiveIntensity: 0.8 }), 0.8, 2.2), 0, 3.3, 2.02, g);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 300; const x = c.getContext('2d');
+    x.fillStyle = '#f4f6f8'; x.fillRect(0, 0, 256, 300); x.fillStyle = '#1c2e5a'; x.fillRect(22, 44, 212, 212);
+    for (const [y, col] of [[80, '#2a7fd4'], [140, '#1f63b8'], [200, '#3a9be8']]) { x.fillStyle = col; x.beginPath(); x.moveTo(22, y + 30); x.bezierCurveTo(80, y - 30, 150, y + 40, 234, y - 10); x.lineTo(234, y + 18); x.bezierCurveTo(150, y + 66, 80, y, 22, y + 58); x.closePath(); x.fill(); }
+    x.fillStyle = '#16233f'; x.font = '900 27px Arial'; x.textAlign = 'center'; x.fillText('MÄLARDALENS', 128, 32); x.fillText('STUDENTKÅR', 128, 288);
+    const t = studentkarTex(); t.image = c; t.needsUpdate = true;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.7), mat('#fff', { map: t })); sg.position.set(0, BH - 2.4, 1.46); g.add(sg);
+    box(2.45, 2.85, 0.06, mat('#c9ccce', { metalness: 0.4 }), 0, BH - 2.4, 1.42, g); }
+  const gs = new THREE.Shape([new THREE.Vector2(-BW / 2 - 1.6, 0), new THREE.Vector2(BW / 2 + 1.6, 0), new THREE.Vector2(0, 2.2)]);
+  const gg = new THREE.ExtrudeGeometry(gs, { depth: 5, bevelEnabled: false }); gg.translate(0, BH, -2.4);
   g.add(new THREE.Mesh(gg, [roofM, soffit]));
+  { const tri = new THREE.Shape([new THREE.Vector2(-BW / 2 + 0.2, 0), new THREE.Vector2(BW / 2 - 0.2, 0), new THREE.Vector2(0, 1.9)]); const tm = new THREE.Mesh(new THREE.ShapeGeometry(tri), red); tm.position.set(0, BH, 1.42); g.add(tm); }
+  // in front: a paved apron at the doors, the red gravel walk with the student associations' painted roundels,
+  // a grass strip at the kerb with two white flagpoles and a lamp, black urns by the doors, a clipped conifer and round shrubs
+  { const gravel = mat('#7d5446', { roughness: 1 }), pave = mat('#8a6a5e', { roughness: 0.9 }), grass = mat('#6e8a48', { roughness: 1 });
+    const flat = (w, d, m, x0, z0, y) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); f.rotation.x = -Math.PI / 2; f.position.set(x0, y, z0); f.receiveShadow = true; g.add(f); };
+    flat(46, 6, gravel, 4, 3.2, 0.13); flat(5.6, 6, pave, 0, 3.2, 0.14); flat(46, 2.2, grass, 4, 7.3, 0.135);
+    box(46, 0.2, 0.25, mat('#b8b4ac'), 4, 0.1, 8.45, g);
+    const disc = (cx, cz, rad, draw) => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#7d5446'; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = '#efefe8'; x.beginPath(); x.arc(128, 128, 122, 0, 7); x.fill(); draw(x); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 32), mat('#fff', { map: t, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.145, cz); g.add(m); };
+    const ring = (x, col, r1) => { x.fillStyle = col; x.beginPath(); x.arc(128, 128, r1, 0, 7); x.fill(); };
+    disc(-5.2, 4.6, 1.3, x => { ring(x, '#2c7a4a', 104); x.strokeStyle = '#efefe8'; x.lineWidth = 6; for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(128, 128, 70, 26, k * 1.05, 0, 7); x.stroke(); } });
+    disc(4.6, 4.8, 0.9, x => { ring(x, '#2b4f8a', 100); x.strokeStyle = '#efefe8'; x.lineWidth = 10; x.beginPath(); x.moveTo(80, 170); x.lineTo(128, 70); x.lineTo(176, 170); x.stroke(); });
+    disc(8.2, 4.4, 0.95, x => { ring(x, '#efefe8', 100); x.fillStyle = '#3a3a3a'; x.fillRect(70, 100, 116, 18); for (let k = 0; k < 4; k++) x.fillRect(80 + k * 28, 118, 10, 50); x.fillRect(66, 168, 124, 14); });
+    disc(12.5, 4.6, 1.6, x => { ring(x, '#2f8a4a', 108); x.strokeStyle = '#efefe8'; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 60, 0, 7); x.stroke(); x.beginPath(); x.moveTo(68, 128); x.lineTo(188, 128); x.stroke(); });
+    disc(-9.5, 4.2, 0.9, x => { ring(x, '#3aa0b8', 100); x.fillStyle = '#efefe8'; for (let k = 0; k < 6; k++) x.fillRect(70 + k * 20, 100 - (k % 2) * 18, 10, 60 + (k % 2) * 36); });
+    disc(16.5, 4.3, 1.0, x => { ring(x, '#e0b52a', 104); x.fillStyle = '#2b2b2b'; x.font = '900 34px Arial'; x.textAlign = 'center'; x.fillText('★', 128, 140); });
+    disc(20.5, 4.6, 1.2, x => { ring(x, '#efefe8', 110); ring(x, '#3e9a52', 80); ring(x, '#e6b830', 40); });
+    disc(-13.5, 4.6, 1.1, x => { ring(x, '#c94d3a', 100); x.fillStyle = '#efefe8'; x.beginPath(); x.arc(128, 128, 40, 0, 7); x.fill(); });
+    const white = mat('#f2f2ee', { metalness: 0.3 });
+    for (const sx of [-6.3, 6.3]) { const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 11, 8), white); fp.position.set(sx, 5.5, 7.1); fp.castShadow = true; g.add(fp); const k = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), white); k.position.set(sx, 11.05, 7.1); g.add(k); }
+    { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 8), mat('#8c9296', { metalness: 0.5 })); pl.position.set(2.7, 2.3, 6.6); g.add(pl);
+      const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.12, 0.24, 18), glow(mat('#e8eaec', { emissive: '#ffe2b0', emissiveIntensity: 0.15 }), 0.15, 2.6)); hd.position.set(2.7, 4.7, 6.6); g.add(hd); }
+    const urn = mat('#1d1f21', { metalness: 0.4 });
+    for (const sx of [-2.0, 2.6]) { const u2 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.6, 12), urn); u2.position.set(sx, 0.4, 2.7); g.add(u2); }
+    box(0.5, 0.95, 0.45, mat('#2b2f31'), 4.2, 0.48, 2.3, g);
+    const conM = mat('#2f5236', { roughness: 1 }), bushM = mat('#38553a', { roughness: 1 });
+    { const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.75, 4.2, 10), conM); cn.position.set(4.6, 2.1, 2.0); cn.castShadow = true; g.add(cn); }
+    for (const [bx, bs] of [[6.5, 1.2], [8.6, 1.0], [10.6, 1.3], [13, 1.1]]) { const bu = new THREE.Mesh(new THREE.SphereGeometry(bs, 12, 8), bushM); bu.scale.y = 0.85; bu.position.set(bx, bs * 0.8, 1.5); bu.castShadow = true; g.add(bu); }
+  }
   // the A-board by the door
   { const c = document.createElement('canvas'); c.width = 200; c.height = 300; const x = c.getContext('2d');
     x.fillStyle = '#1fb0ec'; x.fillRect(0, 0, 200, 300); x.fillStyle = '#fff'; x.font = '900 20px Arial'; x.fillText('MISSING OUT THE', 12, 32); x.fillText('BENEFITS OF A', 12, 56); x.fillText('MEMBER?', 12, 80);
@@ -798,7 +851,7 @@ function karhuset(scene, b, inPoly) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const pm = mat('#fff', { map: t }), fr = mat('#2a2e31', { metalness: 0.4 });
     const board = new THREE.Group();
     for (const sd of [1, -1]) { const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.85, 0.05), [fr, fr, fr, fr, pm, pm]); pnl.position.set(0, 0.97, sd * 0.18); pnl.rotation.x = sd * 0.14; pnl.position.z = sd * 0.24; board.add(pnl); }
-    board.position.set(2.75, 0, 2.9); board.rotation.y = 0.3; g.add(board); }
+    board.position.set(-3.4, 0, 3.4); board.rotation.y = -0.25; g.add(board); }
   // the banner and a blue panel beside the bay
   const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 200; const x = c2.getContext('2d');
   const gr = x.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#0d2a6b'); gr.addColorStop(1, '#2a6fd0'); x.fillStyle = gr; x.fillRect(0, 0, 256, 200);
@@ -811,13 +864,12 @@ function karhuset(scene, b, inPoly) {
     const ban = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.1), mat('#fff', { map: bt })); ban.position.set(fm[0] + fn[0] * 0.15, h - 3.4, fm[1] + fn[1] * 0.15); ban.rotation.y = Math.atan2(fn[0], fn[1]); scene.add(ban); }
   // bike racks in front
   const steel = mat('#9aa0a4', { metalness: 0.6 });
-  for (let i = 0; i < 10; i++) { const hp = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 12, Math.PI), steel); hp.position.set(-BW / 2 - 2 - i * 0.9, 0, 3.4); g.add(hp); }
+  for (let i = 0; i < 10; i++) { const hp = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.03, 6, 12, Math.PI), steel); hp.position.set(-BW / 2 - 1.6 - i * 0.9, 0, 1.0); g.add(hp); }
   const mid = [a[0] + u[0] * L * 0.28, a[1] + u[1] * L * 0.28];
   g.position.set(mid[0], 0, mid[1]); g.rotation.y = Math.atan2(nn[0], nn[1]);
   scene.add(shade(g));
-  // hedges along the side
-  const hedge = mat('#3f5f3a', { roughness: 1 });
-  for (const t of [0.15, 0.9]) { const hm = new THREE.Mesh(new THREE.BoxGeometry(5, 1.6, 1), hedge); hm.position.set(a[0] + u[0] * L * t + nn[0] * 1.5, 0.8, a[1] + u[1] * L * t + nn[1] * 1.5); hm.rotation.y = -Math.atan2(u[1], u[0]); scene.add(hm); }
+  g.updateMatrixWorld(true);
+  for (const [lx, lz, rr2] of [[-6.3, 7.1, 0.4], [6.3, 7.1, 0.4], [2.7, 6.6, 0.4], [4.6, 2.0, 0.9], [6.5, 1.5, 1.3], [8.6, 1.5, 1.1], [10.6, 1.5, 1.4], [13, 1.5, 1.2], [-3.4, 3.4, 0.8], [4.2, 2.3, 0.4]]) { const w = g.localToWorld(new THREE.Vector3(lx, 0, lz)); ob(w.x, w.z, rr2); }
 }
 
 // the tree-lined walk along Vasagatan from the MDU bus stop to the library (as on the car-free-campus map)
@@ -833,6 +885,35 @@ function vasagatanWalk(scene) {
   }
 }
 
+// upright, egg-shaped winter crowns of the clipped pyramidal trees along Vasagatan and the car park
+function uprightTree(scene, x, z, r, s = 1) {
+  const bark = mat('#4f4640', { roughness: 1 }), g = new THREE.Group();
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.17 * s, 2.2 * s, 6), bark); tr.position.y = 1.1 * s; g.add(tr);
+  for (let k = 0; k < 28; k++) { const a = k * 2.4 + r(), len = (3.2 + r() * 2.8) * s, tl = 0.07 + r() * 0.26, br = new THREE.Mesh(new THREE.CylinderGeometry(0.018 * s, 0.06 * s, len, 4), bark);
+    const y0 = (1.9 + r() * 1.2) * s; br.position.set(Math.cos(a) * Math.sin(tl) * len / 2, y0 + Math.cos(tl) * len / 2, Math.sin(a) * Math.sin(tl) * len / 2); br.rotation.set(Math.sin(a) * tl, 0, -Math.cos(a) * tl); g.add(br); }
+  const veil = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: '#4d3f3a', transparent: true, opacity: 0.4, depthWrite: false, roughness: 1 }));
+  veil.scale.set(1.5 * s, 3.0 * s, 1.5 * s); veil.position.y = 5.1 * s; g.add(veil);
+  g.position.set(x, 0, z); scene.add(shade(g)); ob(x, z, 1.1);
+}
+// Vasagatan past the car park: a grass verge at the kerb, the cycle path, then a row of upright trees in front of the beech hedge;
+// the same trees line the campus side of the car park along the walk from the square
+function carParkEdges(scene) {
+  let sd = 33; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const flat = (P, y, m) => { const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); const ms = new THREE.Mesh(g, m); ms.receiveShadow = true; scene.add(ms); };
+  const strip = (A, B, n, o0, o1, t0, t1, y, m) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], at = (t, o) => [A[0] + u[0] * t + n[0] * o, A[1] + u[1] * t + n[1] * o]; flat([at(t0, o0), at(t1, o0), at(t1, o1), at(t0, o1)], y, m); return { L, u, at }; };
+  const grass = mat('#6e8f48', { roughness: 1 }), cyc = mat('#6a6d72', { roughness: 0.9 }), curb = mat('#c4c2bb');
+  // the Vasagatan side: hedge line (-82,33)→(-31,154), outward towards the road
+  const A = [-82, 33], B = [-31, 154], n = [-0.921, 0.389];
+  const e = strip(A, B, n, 0.6, 3.6, 12, 128, 0.09, grass);
+  strip(A, B, n, 3.6, 6.3, 12, 128, 0.095, cyc); strip(A, B, n, 6.3, 8.2, 12, 128, 0.09, grass); strip(A, B, n, 8.2, 8.45, 12, 128, 0.1, curb);
+  for (let t = 16; t < 126; t += 8.5) { const [x, z] = e.at(t, 2.0); uprightTree(scene, x, z, r); }
+  for (let t = 22; t < 126; t += 26) { const [x, z] = e.at(t, 7.2); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 8, 8), mat('#9aa0a4', { metalness: 0.5 })); pole.position.set(x, 4, z); scene.add(pole);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.15, 0.35), glow(mat('#dfe2e4', { emissive: '#ffe2b0', emissiveIntensity: 0.15 }), 0.15, 2.6)); hd.position.set(x + n[0] * 0.5, 8, z + n[1] * 0.5); scene.add(hd); ob(x, z, 0.4); }
+  // the campus side: hedge line (-53,20)→(-1,141), trees just outside it
+  const A2 = [-53, 20], B2 = [-1, 141], n2 = [0.919, -0.395], L2 = Math.hypot(B2[0] - A2[0], B2[1] - A2[1]);
+  for (let t = 10; t < L2 - 6; t += 8.5) { const x = A2[0] + (B2[0] - A2[0]) / L2 * t + n2[0] * 1.6, z = A2[1] + (B2[1] - A2[1]) / L2 * t + n2[1] * 1.6; uprightTree(scene, x, z, r, 0.95); }
+}
+
 // the north entrance of T/U: glass doors at the head of the courtyard, facing the water channel
 function tuNorthDoor(scene) {
   const g = new THREE.Group(), fr = mat('#3d4a46', { metalness: 0.5 }), dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
@@ -846,7 +927,7 @@ function tuNorthDoor(scene) {
 }
 
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); tuNorthDoor(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); tuNorthDoor(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); carParkEdges(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   const KH = DATA.buildings.find(b => b.id === '92201504'); if (KH) karhuset(scene, KH, inPoly);
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
@@ -954,11 +1035,13 @@ STYLES.whiteOld = () => facadeTex(6, H, (R, G) => {
 });
 // Kårhuset: falu-red vertical boarding, yellow window frames, a blue band at street level
 STYLES.karhus = () => facadeTex(6, H, (R, G, x) => {
-  R(0, 0, 6, H, '#a63a2c'); x.fillStyle = 'rgba(60,15,10,0.35)'; for (let i = 0; i < 6; i += 0.18) x.fillRect(i * PX, 0, 1, H * PX);
-  R(0, 0, 6, 0.4, '#6d6a63');
-  R(0.4, 1.0, 2.2, 2.0, '#e2ad2a'); G(0.5, 1.1, 2.0, 1.8);
-  R(3.4, 0.4, 2.2, 3.0, '#2f6fb0'); for (let i = 3.4; i < 5.6; i += 0.25) R(i, 0.4, 0.05, 3.0, '#255a92');
-  for (const xx of [0.5, 3.5]) { R(xx - 0.1, 5.2, 2.2, 1.9, '#e2ad2a'); G(xx, 5.3, 2.0, 1.7); R(xx + 0.95, 5.3, 0.1, 1.7, '#e2ad2a'); }
+  // falu-red vertical boarding, white trim, wide yellow-framed window groups on both floors
+  R(0, 0, 6, H, '#8e2f25'); x.fillStyle = 'rgba(40,8,5,0.35)'; for (let i = 0; i < 6; i += 0.15) x.fillRect(i * PX, 0, 1, H * PX);
+  R(0, 0, 6, 0.35, '#cfcac0');
+  R(0.5, 0.95, 4.6, 1.75, '#e3a92c'); G(0.62, 1.05, 4.36, 1.55); for (let k = 1; k < 4; k++) R(0.5 + k * 1.15, 0.95, 0.1, 1.75, '#e3a92c');
+  R(0, 3.3, 6, 0.18, '#e9e6de');
+  R(0.9, 4.35, 3.6, 1.45, '#e3a92c'); G(1.0, 4.45, 3.4, 1.25); for (let k = 1; k < 3; k++) R(0.9 + k * 1.2, 4.35, 0.1, 1.45, '#e3a92c');
+  R(0, 6.9, 6, 0.15, '#e9e6de');
 });
 const facadeCache = {};
 export const facadeTexFor = k => STYLES[k]();
