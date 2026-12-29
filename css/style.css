@@ -83,3 +83,12 @@ body.video .guide{display:none}
   .guide .gb p{font-size:13px}
 }
 @media (max-width:600px){.modes a.camp{white-space:nowrap;font-size:14px}}
+
+.guide button.gend{background:#fff;color:#333}
+.gstart{position:fixed;right:16px;bottom:48px;z-index:20;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#e8622c;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.22);display:flex;gap:8px;align-items:center}
+.gstart[hidden]{display:none}
+body.video .gstart{display:none}
+@media (max-width:640px){.gstart{right:12px;bottom:150px;padding:10px 15px;font-size:13px}.guide .gc{flex-wrap:wrap}.guide button{padding:8px 12px}}
+@media (min-width:900px){.guide{left:16px;transform:none;width:420px;bottom:44px}}
+body.tour #joy{display:none}
+@media (max-width:640px){body.tour #help{display:none}}

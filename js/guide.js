@@ -133,10 +133,14 @@ export function createGuide(scene, free = () => true) {
   const me = character(); me.name = 'fedaa'; scene.add(me);
   const ui = document.createElement('div'); ui.className = 'guide'; ui.hidden = true;
   ui.innerHTML = `<div class="gb"><i class="gw">Fedaa · Mälardalens Studentkår</i><b class="gt"></b><p class="gx"></p></div>
-    <div class="gc"><button type="button" class="gp" aria-label="Previous stop">‹</button><span class="gn"></span><button type="button" class="gnx">Next stop ›</button></div>`;
+    <div class="gc"><button type="button" class="gp" aria-label="Previous stop">‹</button><span class="gn"></span><button type="button" class="gend">End tour ✕</button><button type="button" class="gnx">Next stop ›</button></div>`;
   document.body.appendChild(ui);
+  // the tour is optional: in Walk mode a small button offers it, and "End tour" hands the walk back to you
+  const startBtn = document.createElement('button'); startBtn.type = 'button'; startBtn.className = 'gstart'; startBtn.hidden = true;
+  startBtn.innerHTML = '<span>👋</span> Tour with Fedaa'; document.body.appendChild(startBtn);
   const $ = s => ui.querySelector(s);
-  let idx = 0, path = [], touring = false, talking = 0;
+  let idx = 0, path = [], touring = false, talking = 0, active = false, camRef = null, lookRef = null, snap = false, lastClick = 0;
+  me.visible = false;
   const pos = new THREE.Vector2(...STOPS[0].at); me.position.set(pos.x, 0, pos.y);
   // the real Fedaa: the rigged model (Idle and Explain_Point clips); the simple stand-in shows until it has loaded
   let model = null, mixer = null, acts = {}, cur = null, bones = {}, base = null, wasMoving = false, arriveT = 0;
@@ -158,6 +162,7 @@ export function createGuide(scene, free = () => true) {
     $('.gn').textContent = `${i + 1} / ${STOPS.length}`; $('.gp').disabled = i === 0;
     $('.gnx').textContent = i === STOPS.length - 1 ? 'Start again ↺' : 'Next stop ›'; talking = 2.5;
   }
+  const walkingUI = () => { $('.gnx').textContent = 'Skip walk ›'; $('.gp').disabled = true; };
   function plan(points) {
     const out = []; let cur = [pos.x, pos.y];
     for (const p of points) { const seg = findPath(free, cur, p); out.push(...seg); cur = out[out.length - 1]; }
@@ -167,32 +172,45 @@ export function createGuide(scene, free = () => true) {
     idx = (i + STOPS.length) % STOPS.length;
     const S = STOPS[idx];
     path = plan(idx === 0 ? [S.at] : [...(S.via || []), S.at]);
-    touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `On our way to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`;
+    touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `On our way to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`; walkingUI();
   }
-  $('.gnx').onclick = e => { e.stopPropagation(); go(idx === STOPS.length - 1 ? 0 : idx + 1); };
-  $('.gp').onclick = e => { e.stopPropagation(); if (idx > 0) { idx--; const S = STOPS[idx]; path = plan([S.at]); touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; } };
+  // one press = one action: quick double taps are ignored, and while he is walking the button only skips to where he is going
+  const once = () => { const n = performance.now(); if (n - lastClick < 600) return false; lastClick = n; return true; };
+  function arrive() { const S = STOPS[idx]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y); path = []; touring = false; show(idx); arriveT = 3; snap = true; }
+  $('.gnx').onclick = e => { e.stopPropagation(); if (!once()) return; if (touring) arrive(); else go(idx === STOPS.length - 1 ? 0 : idx + 1); };
+  $('.gp').onclick = e => { e.stopPropagation(); if (!once() || touring || idx === 0) return; idx--; const S = STOPS[idx]; path = plan([S.at]); touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`; walkingUI(); };
+  function begin() {
+    active = true; document.body.classList.add('tour'); ui.hidden = false; startBtn.hidden = true; me.visible = true; idx = 0; path = []; touring = false;
+    const S = STOPS[0]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y);
+    if (camRef) { camRef.position.set(S.at[0] - 5.5, 1.7, S.at[1] - 4.5); lookRef(S.at[0], S.at[1]); }
+    show(0); arriveT = 3; snap = true;
+  }
+  function end() { active = false; document.body.classList.remove('tour'); touring = false; path = []; ui.hidden = true; me.visible = false; startBtn.hidden = false; if (camRef) { camRef.position.y = 1.7; camRef.fov = 55; camRef.updateProjectionMatrix(); } }
+  startBtn.onclick = e => { e.stopPropagation(); begin(); };
+  $('.gend').onclick = e => { e.stopPropagation(); end(); };
 
   return {
     stops: STOPS,
-    start(cam, setLook) {
-      ui.hidden = false; idx = 0; path = []; touring = false;
-      const S = STOPS[0]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y);
-      cam.position.set(S.at[0] - 5.5, 1.7, S.at[1] - 4.5); setLook(S.at[0], S.at[1]); show(0);
-    },
-    stop() { ui.hidden = true; touring = false; },
-    get touring() { return touring; },
+    start(cam, setLook) { camRef = cam; lookRef = setLook; end(); },
+    begin, end,
+    stop() { end(); startBtn.hidden = true; },
+    get touring() { return active && touring; },
+    get active() { return active; },
     cancel() { touring = false; path = []; show(idx); },
+    userMoved() { if (!active) return; if (touring) { touring = false; path = []; show(idx); } arriveT = 0; if (camRef && (camRef.fov !== 55 || camRef.position.y !== 1.7)) { camRef.fov = 55; camRef.updateProjectionMatrix(); camRef.position.y = 1.7; } },
     update(dt, cam, setLook, t, free = () => true) {
+      if (!active) return;
       const U = me.userData; let moving = false;
       if (touring && path.length) {
         const tgt = path[0], dx = tgt[0] - pos.x, dz = tgt[1] - pos.y, d = Math.hypot(dx, dz), step = 4.6 * dt;
-        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); arriveT = 2.5; } }
+        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); arriveT = 3; } }
         else { pos.x += dx / d * step; pos.y += dz / d * step; me.rotation.y = Math.atan2(dx, dz); moving = true; }
         me.position.set(pos.x, 0, pos.y);
         // the camera follows a few metres behind, looking past the guide
         let back = 4.5, bx, bz; do { bx = pos.x - Math.sin(me.rotation.y) * back; bz = pos.y - Math.cos(me.rotation.y) * back; back -= 0.5; } while (back > 1.2 && !free(bx, bz));
         if (!free(bx, bz)) { bx = cam.position.x; bz = cam.position.z; }
-        cam.position.x += (bx - cam.position.x) * Math.min(1, dt * 2.5); cam.position.z += (bz - cam.position.z) * Math.min(1, dt * 2.5); cam.position.y = 1.7;
+        cam.position.x += (bx - cam.position.x) * Math.min(1, dt * 2.5); cam.position.z += (bz - cam.position.z) * Math.min(1, dt * 2.5); cam.position.y += (1.7 - cam.position.y) * Math.min(1, dt * 2);
+        if (cam.fov !== 55) { cam.fov += (55 - cam.fov) * Math.min(1, dt * 2); if (Math.abs(cam.fov - 55) < 0.2) cam.fov = 55; cam.updateProjectionMatrix(); }
         setLook(pos.x + Math.sin(me.rotation.y) * 6, pos.y + Math.cos(me.rotation.y) * 6, 0.25);
       } else {
         // at a stop: turn to face you, point at the building now and then
@@ -201,10 +219,16 @@ export function createGuide(scene, free = () => true) {
         const P = S.point || S.look, want = model && talking > 0 && P ? Math.atan2(P[0] - pos.x, P[1] - pos.y) - 0.81 : toCam;
         if (arriveT > 0 && P) {                                   // frame him with the building behind: step round to his back, look past him at it
           arriveT -= dt; const dx = P[0] - pos.x, dz = P[1] - pos.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+          // a wide shot: stand well back behind him and a little to the side, slightly raised, with a wider lens,
+          // so the whole building he is talking about is in the picture and he stands small in front of it
           let cx = null, cz = null;
-          for (const [b, sdw] of [[5, -2], [4, -1.5], [3, -1], [2.5, 0]]) { const x = pos.x - ux * b - uz * sdw, z = pos.y - uz * b + ux * sdw; if (free(x, z)) { cx = x; cz = z; break; } }
-          if (cx !== null) { const k = Math.min(1, dt * 2); cam.position.x += (cx - cam.position.x) * k; cam.position.z += (cz - cam.position.z) * k; }
-          setLook(pos.x + ux * 6, pos.y + uz * 6, Math.min(1, dt * 3));
+          const sees = (x, z) => { for (let i = 1; i < 12; i++) if (!free(x + (pos.x - x) * i / 12, z + (pos.y - z) * i / 12)) return false; return true; };
+          const tall = cam.aspect < 1, far = tall ? 1.3 : 1;
+          for (const [b0, sdw] of [[11, -3], [11, 3], [9, -2.5], [9, 2.5], [7, -2], [7, 2], [5, -1.5], [4, 0]]) { const b = b0 * far; { const x = pos.x - ux * b - uz * sdw, z = pos.y - uz * b + ux * sdw; if (free(x, z) && sees(x, z)) { cx = x; cz = z; break; } } }
+          const k = snap ? 1 : Math.min(1, dt * 1.6); snap = false;
+          if (cx !== null) { cam.position.x += (cx - cam.position.x) * k; cam.position.z += (cz - cam.position.z) * k; }
+          cam.position.y += (2.6 - cam.position.y) * k; cam.fov += ((tall ? 84 : 68) - cam.fov) * k; cam.updateProjectionMatrix();
+          setLook(pos.x + ux * Math.min(d, 18) * 0.7, pos.y + uz * Math.min(d, 18) * 0.7, k, -0.03);
         }
         let dr = want - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 3);
         if (!touring && talking > 0) talking -= dt * 0.6;
