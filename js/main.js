@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612281806';
-import { addEskilstuna } from './eskilstuna.js?v=202612281806';
-import { createGuide } from './guide.js?v=202612281806';
+import { wallColor, isHouse, gableRoof, addCampus, trimU, libFootprint, trimR, omegaFootprint, campusGeometry, GLOW, mduBus, OBST } from './campus.js?v=202612290437';
+import { addEskilstuna } from './eskilstuna.js?v=202612290437';
+import { createGuide } from './guide.js?v=202612290437';
 
 const SHOW_NAV = false;   // the Navigator link stays hidden until it is announced
 const NAV_URL = 'https://mohkhalifa90.github.io/mdu-navigator-v0.2/';
@@ -159,7 +159,7 @@ const pickables = []; let DATA, CAMPUS_CENTER = new THREE.Vector3(), walls = [];
 const labels = [];
 
 async function build() {
-  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612281806')).json();
+  DATA = await (await fetch('data/' + CAMPUS_ID + '.json?v=202612290437')).json();
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), flat('#d7e2c6'));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -586,7 +586,7 @@ function loop() {
 build().then(() => {
   if (VAS) {
     const water = DATA.areas.filter(a => a.k === 'water');
-    const free = (x, z, r = 0.55) => !insideBuilding(x, z, r) && !OBST.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or + r) && !water.some(a => inPoly(x, z, a.pts));
+    const free = (x, z, r = 0.55) => !insideBuilding(x, z, r) && !OBST.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or + r) && !water.some(a => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].some(([ox, oz]) => inPoly(x + ox * (r + 0.6), z + oz * (r + 0.6), a.pts)));
     guide = createGuide(scene, (x, z) => free(x, z, 0.7)); guideFree = (x, z) => free(x, z, 0.5);
   }
   resize(); setMode('fly'); loop();

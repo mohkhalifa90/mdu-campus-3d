@@ -197,6 +197,7 @@ export function totem(parent, lines, x, z, ry = 0) {
   m.position.set(x, 1.5, z);
   const foot = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.4), mat('#8b9094', { metalness: 0.5 })); foot.position.set(x, 0.06, z); foot.rotation.y = ry; parent.add(foot); m.rotation.y = ry; m.castShadow = true; parent.add(m); return m;
 }
+function obLocal(g, pts) { g.updateMatrixWorld(true); for (const [lx, lz, r] of pts) { const w = g.localToWorld(new THREE.Vector3(lx, 0, lz)); ob(w.x, w.z, r); } }
 function planter(parent, x, z) {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.55, 16), mat('#9a9c98')); bowl.position.set(x, 0.28, z); parent.add(bowl);
   const h = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#8e2f45', { roughness: 1 })); h.position.set(x, 0.5, z); h.scale.y = 0.5; parent.add(h);
@@ -297,6 +298,7 @@ function tuEntrance(scene) {
   planter(g, -pw / 2 + 0.5, pz + 3); planter(g, pw / 2 + 2, pz + 2.5); planter(g, pw / 2 + 4.5, pz + 4);
   g.position.set(-36.5 + 0.37 * 0.4, 0, -48 + 0.93 * 0.4); g.rotation.y = 0.379;
   scene.add(shade(g));
+  obLocal(g, [[-pw / 2, pz, 0.75], [pw / 2, pz, 0.75], [-pw / 2 - 2.2, pz + 0.8, 0.6], [-pw / 2 + 0.5, pz + 3, 1], [pw / 2 + 2, pz + 2.5, 1], [pw / 2 + 4.5, pz + 4, 1], [3.2, lz + LD / 2 + 0.5, 0.3]]);
 }
 
 // the shallow fountain pool on the square: stone rim round the water
@@ -331,6 +333,7 @@ function rEntrance(scene) {
   // on R's west face, where the small west wing was, at the north end of the lawn
   g.position.set(1.6, 0, 37); g.rotation.y = Math.atan2(-0.97, 0.26);
   scene.add(shade(g));
+  obLocal(g, [[-6.5, 3, 0.7], [6.5, 3, 0.7], [-6.5, 12, 0.7], [6.5, 12, 0.7], [-2.6, 2.4, 0.35], [2.6, 2.4, 0.35], [-W / 2 - 0.8, z0 + D - 0.5, 0.6]]);
 }
 
 // four flagpoles with Swedish flags on the square in front of U

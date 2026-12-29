@@ -1,6 +1,8 @@
 // The campus guide (Västerås, Walk mode): a small character who walks ahead of you,
 // takes you from stop to stop and tells you what each building holds for students.
 import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/libs/meshopt_decoder.module.js';
 
 const STOPS = [
   { at: [-124, -98], look: [-90, -20], title: 'The MDU bus',
@@ -86,7 +88,7 @@ function character() {
   { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#29abe2'; x.beginPath(); x.roundRect(4, 4, 248, 56, 28); x.fill(); x.fillStyle = '#fff'; x.font = '700 34px Arial'; x.textAlign = 'center'; x.fillText('Fedaa', 128, 44);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); tag.scale.set(0.8, 0.2, 1); tag.position.y = 2.18; tag.renderOrder = 10; g.add(tag); }
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); tag.scale.set(0.8, 0.2, 1); tag.position.y = 2.05; tag.renderOrder = 10; g.add(tag); }
   g.traverse(o => { if (o.isMesh && o.material !== ink) o.castShadow = true; });
   g.scale.setScalar(1.05);
   g.userData = { legL, legR, armL, armR, head, thumbs };
@@ -136,6 +138,20 @@ export function createGuide(scene, free = () => true) {
   const $ = s => ui.querySelector(s);
   let idx = 0, path = [], touring = false, talking = 0;
   const pos = new THREE.Vector2(...STOPS[0].at); me.position.set(pos.x, 0, pos.y);
+  // the real Fedaa: the rigged model (Idle and Explain_Point clips); the simple stand-in shows until it has loaded
+  let model = null, mixer = null, acts = {}, cur = null, bones = {};
+  { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+    ld.load(new URL('../models/fedaa.glb', import.meta.url).href, gl => {
+      model = gl.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      me.children.forEach(o => { if (!(o.isSprite || (o.isMesh && o.geometry.type === 'RingGeometry'))) o.visible = false; });
+      model.scale.setScalar(1 / me.scale.x); me.add(model);
+      mixer = new THREE.AnimationMixer(model);
+      for (const c of gl.animations) acts[c.name] = mixer.clipAction(c);
+      for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'upper_armR', 'forearmL', 'forearmR', 'spine', 'hips']) bones[n] = model.getObjectByName(n);
+      cur = acts.Idle; cur?.play();
+    }, undefined, () => {});
+  }
+  const playClip = name => { const a = acts[name]; if (!a || a === cur) return; a.reset().fadeIn(0.35).play(); cur?.fadeOut(0.35); cur = a; };
 
   function show(i) {
     const S = STOPS[i]; $('.gt').textContent = S.title; $('.gx').textContent = S.text;
@@ -190,6 +206,16 @@ export function createGuide(scene, free = () => true) {
       const talk = !moving && talking > 0;
       U.armR.rotation.x = moving ? sw * 0.8 : (talk ? -0.5 + Math.sin(t * 3) * 0.12 : 0);
       U.armR.rotation.z = 0.12; U.armL.rotation.z = -0.12;
+      if (mixer) {
+        playClip(talk ? 'Explain_Point' : 'Idle');
+        mixer.update(dt);
+        if (moving) {                                           // the clips have no walk, so the legs and arms swing on top of Idle
+          const w = Math.sin(t * 9), B = bones;
+          if (B.thighL) B.thighL.rotation.x -= w * 0.5; if (B.thighR) B.thighR.rotation.x += w * 0.5;
+          if (B.shinL) B.shinL.rotation.x += Math.max(0, -w) * 0.7 + 0.1; if (B.shinR) B.shinR.rotation.x += Math.max(0, w) * 0.7 + 0.1;
+          if (B.upper_armL) B.upper_armL.rotation.x += w * 0.45; if (B.upper_armR) B.upper_armR.rotation.x -= w * 0.45;
+        }
+      }
       me.children.forEach(o => { if (o.type === 'Mesh' && o.geometry.type === 'RingGeometry') o.material.opacity = 0.35 + 0.3 * Math.sin(t * 3); });
       me.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.05 : 0; U.head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 1.5) * 0.04;
     },
