@@ -5,11 +5,11 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/libs/meshopt_decoder.module.js';
 
 const STOPS = [
-  { at: [-124, -98], look: [-90, -20], title: 'The MDU bus',
+  { at: [-124, -98], look: [-90, -20], point: [-120.6, -106.3], title: 'The MDU bus',
     text: 'Hi! I’m Fedaa from the student union, and I’ll show you around Campus Västerås. The free MDU bus to Eskilstuna stops right here on Vasagatan. Follow me — the campus is a two-minute walk.' },
   { at: [-84, 19], look: [-62, -12], via: [[-125.5, -99.5], [-115.4, -68.2], [-104.4, -34.1], [-93.4, 0], [-88.5, 15]], title: 'University Library',
     text: 'This timber-and-glass building is the University Library: quiet reading rooms, group-study rooms, computers and printers. The library desk can help you find books and articles.' },
-  { at: [-30, 6], look: [5, -15], via: [[-64, 13], [-45, 2]], title: 'The square and the bridge',
+  { at: [-30, 6], look: [5, -15], point: [9, -18], via: [[-64, 13], [-45, 2]], title: 'The square and the bridge',
     text: 'The heart of the campus. The glass bridge links Hus U with Hus R, so you can cross between the buildings indoors. The benches round the pool are a favourite lunch spot.' },
   { at: [-25, -26], look: [-20, -44], via: [[-28, -12]], title: 'Restaurant terrace',
     text: 'Behind the glass is the restaurant in Hus U, with lunch every weekday. In summer the terrace fills up with tables.' },
@@ -139,7 +139,7 @@ export function createGuide(scene, free = () => true) {
   let idx = 0, path = [], touring = false, talking = 0;
   const pos = new THREE.Vector2(...STOPS[0].at); me.position.set(pos.x, 0, pos.y);
   // the real Fedaa: the rigged model (Idle and Explain_Point clips); the simple stand-in shows until it has loaded
-  let model = null, mixer = null, acts = {}, cur = null, bones = {};
+  let model = null, mixer = null, acts = {}, cur = null, bones = {}, base = null, wasMoving = false, arriveT = 0;
   { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
     ld.load(new URL('../models/fedaa.glb', import.meta.url).href, gl => {
       model = gl.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -186,7 +186,7 @@ export function createGuide(scene, free = () => true) {
       const U = me.userData; let moving = false;
       if (touring && path.length) {
         const tgt = path[0], dx = tgt[0] - pos.x, dz = tgt[1] - pos.y, d = Math.hypot(dx, dz), step = 4.6 * dt;
-        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); } }
+        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); arriveT = 2.5; } }
         else { pos.x += dx / d * step; pos.y += dz / d * step; me.rotation.y = Math.atan2(dx, dz); moving = true; }
         me.position.set(pos.x, 0, pos.y);
         // the camera follows a few metres behind, looking past the guide
@@ -196,8 +196,17 @@ export function createGuide(scene, free = () => true) {
         setLook(pos.x + Math.sin(me.rotation.y) * 6, pos.y + Math.cos(me.rotation.y) * 6, 0.25);
       } else {
         // at a stop: turn to face you, point at the building now and then
+        // while explaining he turns so his left arm (about 46° off his facing in the clip) points straight at the building
         const S = STOPS[idx], toCam = Math.atan2(cam.position.x - pos.x, cam.position.z - pos.y);
-        let dr = toCam - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 3);
+        const P = S.point || S.look, want = model && talking > 0 && P ? Math.atan2(P[0] - pos.x, P[1] - pos.y) - 0.81 : toCam;
+        if (arriveT > 0 && P) {                                   // frame him with the building behind: step round to his back, look past him at it
+          arriveT -= dt; const dx = P[0] - pos.x, dz = P[1] - pos.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+          let cx = null, cz = null;
+          for (const [b, sdw] of [[5, -2], [4, -1.5], [3, -1], [2.5, 0]]) { const x = pos.x - ux * b - uz * sdw, z = pos.y - uz * b + ux * sdw; if (free(x, z)) { cx = x; cz = z; break; } }
+          if (cx !== null) { const k = Math.min(1, dt * 2); cam.position.x += (cx - cam.position.x) * k; cam.position.z += (cz - cam.position.z) * k; }
+          setLook(pos.x + ux * 6, pos.y + uz * 6, Math.min(1, dt * 3));
+        }
+        let dr = want - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 3);
         if (!touring && talking > 0) talking -= dt * 0.6;
         void S;
       }
@@ -209,15 +218,21 @@ export function createGuide(scene, free = () => true) {
       if (mixer) {
         playClip(talk ? 'Explain_Point' : 'Idle');
         mixer.update(dt);
-        if (moving) {                                           // the clips have no walk, so the legs and arms swing on top of Idle
-          const w = Math.sin(t * 9), B = bones;
-          if (B.thighL) B.thighL.rotation.x -= w * 0.5; if (B.thighR) B.thighR.rotation.x += w * 0.5;
-          if (B.shinL) B.shinL.rotation.x += Math.max(0, -w) * 0.7 + 0.1; if (B.shinR) B.shinR.rotation.x += Math.max(0, w) * 0.7 + 0.1;
-          if (B.upper_armL) B.upper_armL.rotation.x += w * 0.45; if (B.upper_armR) B.upper_armR.rotation.x -= w * 0.45;
+        // the clips have no walk, so the legs and arms swing on top of the standing pose; every frame starts from
+        // the saved standing pose (the mixer does not rewrite bones whose keys never change, so offsets would pile up)
+        const B = bones; if (!base) { base = {}; for (const n in B) if (B[n]) base[n] = B[n].quaternion.clone(); }
+        const legs = ['thighL', 'thighR', 'shinL', 'shinR'], arms = ['upper_armL', 'upper_armR'];
+        if (moving || wasMoving) for (const n of [...legs, ...arms]) if (B[n]) B[n].quaternion.copy(base[n]);
+        if (moving) {
+          const w = Math.sin(t * 9);
+          B.thighL?.rotateX(-w * 0.45); B.thighR?.rotateX(w * 0.45);
+          B.shinL?.rotateX(Math.max(0, w) * 0.6 + 0.05); B.shinR?.rotateX(Math.max(0, -w) * 0.6 + 0.05);
+          B.upper_armL?.rotateX(w * 0.35); B.upper_armR?.rotateX(-w * 0.35);
         }
+        wasMoving = moving;
       }
       me.children.forEach(o => { if (o.type === 'Mesh' && o.geometry.type === 'RingGeometry') o.material.opacity = 0.35 + 0.3 * Math.sin(t * 3); });
-      me.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.05 : 0; U.head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 1.5) * 0.04;
+      me.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.025 : 0; U.head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 1.5) * 0.04;
     },
   };
 }

@@ -917,6 +917,26 @@ function carParkEdges(scene) {
   for (let t = 10; t < L2 - 6; t += 8.5) { const x = A2[0] + (B2[0] - A2[0]) / L2 * t + n2[0] * 1.6, z = A2[1] + (B2[1] - A2[1]) / L2 * t + n2[1] * 1.6; uprightTree(scene, x, z, r, 0.95); }
 }
 
+// the campus street: asphalt from the way in by the library, across the middle of the campus, under the glass bridge
+// and on to Kårhuset, with low granite kerbs on both sides
+function campusStreet(scene) {
+  const P = [[-83, 22], [-61, 12], [-52, 8], [41, -30], [63, -39], [118, -63]], W = 6.4;
+  const asphalt = mat('#55595f', { roughness: 0.85 }), kerb = mat('#bdbbb4', { roughness: 0.9 });
+  const ribbon = (o0, o1, y, m) => {
+    const pos = [], idx = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
+      pos.push(P[i][0] + nx * o0, y, P[i][1] + nz * o0, P[i][0] + nx * o1, y, P[i][1] + nz * o1);
+      if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    if (g.attributes.normal.getY(0) < 0) { idx.reverse(); g.setIndex(idx); g.computeVertexNormals(); }
+    const ms = new THREE.Mesh(g, m); ms.receiveShadow = true; scene.add(ms);
+  };
+  ribbon(-W / 2, W / 2, 0.092, asphalt);
+  ribbon(-W / 2 - 0.25, -W / 2, 0.11, kerb); ribbon(W / 2, W / 2 + 0.25, 0.11, kerb);
+}
+
 // the north entrance of T/U: glass doors at the head of the courtyard, facing the water channel
 function tuNorthDoor(scene) {
   const g = new THREE.Group(), fr = mat('#3d4a46', { metalness: 0.5 }), dg = new THREE.MeshStandardMaterial({ color: '#cfe0e3', roughness: 0.03, metalness: 0.3, transparent: true, opacity: 0.35, depthWrite: false });
@@ -930,7 +950,7 @@ function tuNorthDoor(scene) {
 }
 
 export function addCampus(scene, DATA, { inPoly, rnd }) {
-  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); tuNorthDoor(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); carParkEdges(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
+  library(scene); bridge(scene); flags(scene); omega(scene); lawn(scene); rEntrance(scene); tuEntrance(scene); pool(scene, DATA.areas); furniture(scene); tuNorthDoor(scene); libraryWalk(scene); vasagatanWalk(scene); courtyard(scene); carParkEdges(scene); campusStreet(scene); mapSign(scene, DATA); busShelters(scene, DATA); restaurantTerrace(scene);
   const R = DATA.buildings.find(b => b.id === '1091932415');
   const KH = DATA.buildings.find(b => b.id === '92201504'); if (KH) karhuset(scene, KH, inPoly);
   if (R) { lanterns(scene, R.pts, inPoly, R.h); eaves(scene, R, inPoly); sodra(scene, R, inPoly); rFrontPlanting(scene, R, inPoly); }
