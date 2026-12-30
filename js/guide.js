@@ -145,8 +145,10 @@ export function createGuide(scene, free = () => true) {
   // the real Fedaa: the rigged model (Idle and Explain_Point clips); the simple stand-in shows until it has loaded
   let model = null, mixer = null, acts = {}, cur = null, bones = {}, base = null, wasMoving = false, arriveT = 0, phase = 'free', spot = null, headTurn = 0;
   { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-    ld.load(new URL('../models/fedaa.glb', import.meta.url).href, gl => {
-      model = gl.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    ld.load(new URL('../models/fedaa.glb?v=2', import.meta.url).href, gl => {
+      model = gl.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+        // a lighter beard: the same black, but see-through enough that it reads as short and soft
+        if (o.isMesh && o.name === 'Beard') { const m = o.material.clone(); m.transparent = true; m.opacity = 0.7; m.depthWrite = false; o.material = m; o.renderOrder = 2; } });
       me.children.forEach(o => { if (!(o.isSprite || (o.isMesh && o.geometry.type === 'RingGeometry'))) o.visible = false; });
       model.scale.setScalar(1 / me.scale.x); me.add(model);
       mixer = new THREE.AnimationMixer(model);
