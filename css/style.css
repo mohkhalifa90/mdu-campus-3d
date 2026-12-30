@@ -89,6 +89,6 @@ body.video .guide{display:none}
 .gstart[hidden]{display:none}
 body.video .gstart{display:none}
 @media (max-width:640px){.gstart{right:12px;bottom:150px;padding:10px 15px;font-size:13px}.guide .gc{flex-wrap:wrap}.guide button{padding:8px 12px}}
-@media (min-width:900px){.guide{left:16px;transform:none;width:420px;bottom:44px}}
+@media (min-width:900px){.guide{left:auto;right:16px;transform:none;width:400px;bottom:44px}}
 body.tour #joy{display:none}
 @media (max-width:640px){body.tour #help{display:none}}

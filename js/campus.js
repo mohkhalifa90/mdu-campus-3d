@@ -542,6 +542,7 @@ function mapSign(scene, DATA) {
   scene.add(shade(g));
   const [lx, lz] = [MAPSIGN.p[0] - MAPSIGN.r[0] * 1.9 + MAPSIGN.d[0] * 0.3, MAPSIGN.p[1] - MAPSIGN.r[1] * 1.9 + MAPSIGN.d[1] * 0.3];   // the lamp post right beside it
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6), mat('#b9bec2', { metalness: 0.6, roughness: 0.4 })); pole.position.set(lx, 2.3, lz); scene.add(pole);
+  ob(MAPSIGN.p[0], MAPSIGN.p[1], 1.5); ob(MAPSIGN.p[0] + MAPSIGN.r[0] * 1.0, MAPSIGN.p[1] + MAPSIGN.r[1] * 1.0, 1.0); ob(MAPSIGN.p[0] - MAPSIGN.r[0] * 1.0, MAPSIGN.p[1] - MAPSIGN.r[1] * 1.0, 1.0); ob(lx, lz, 0.4);
   const head = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.15, 0.22, 16), glow(mat('#d9dcdf', { emissive: '#ffd59a', emissiveIntensity: 0.1 }), 0.1, 2.2)); head.position.set(lx, 4.7, lz); scene.add(head);
 }
 const box2 = (g, w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, g);

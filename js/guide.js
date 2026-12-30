@@ -88,7 +88,7 @@ function character() {
   { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#29abe2'; x.beginPath(); x.roundRect(4, 4, 248, 56, 28); x.fill(); x.fillStyle = '#fff'; x.font = '700 34px Arial'; x.textAlign = 'center'; x.fillText('Fedaa', 128, 44);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); tag.scale.set(0.8, 0.2, 1); tag.position.y = 2.05; tag.renderOrder = 10; g.add(tag); }
+    const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); tag.scale.set(0.8, 0.2, 1); tag.position.y = 2.05; tag.renderOrder = 10; tag.name = 'tag'; tag.material.transparent = true; g.add(tag); }
   g.traverse(o => { if (o.isMesh && o.material !== ink) o.castShadow = true; });
   g.scale.setScalar(1.05);
   g.userData = { legL, legR, armL, armR, head, thumbs };
@@ -143,7 +143,7 @@ export function createGuide(scene, free = () => true) {
   me.visible = false;
   const pos = new THREE.Vector2(...STOPS[0].at); me.position.set(pos.x, 0, pos.y);
   // the real Fedaa: the rigged model (Idle and Explain_Point clips); the simple stand-in shows until it has loaded
-  let model = null, mixer = null, acts = {}, cur = null, bones = {}, base = null, wasMoving = false, arriveT = 0;
+  let model = null, mixer = null, acts = {}, cur = null, bones = {}, base = null, wasMoving = false, arriveT = 0, phase = 'free', spot = null, headTurn = 0;
   { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
     ld.load(new URL('../models/fedaa.glb', import.meta.url).href, gl => {
       model = gl.scene; model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -151,7 +151,7 @@ export function createGuide(scene, free = () => true) {
       model.scale.setScalar(1 / me.scale.x); me.add(model);
       mixer = new THREE.AnimationMixer(model);
       for (const c of gl.animations) acts[c.name] = mixer.clipAction(c);
-      for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'upper_armR', 'forearmL', 'forearmR', 'spine', 'hips']) bones[n] = model.getObjectByName(n);
+      for (const n of ['thighL', 'thighR', 'shinL', 'shinR', 'upper_armL', 'upper_armR', 'forearmL', 'forearmR', 'spine', 'hips', 'neck', 'head']) bones[n] = model.getObjectByName(n);
       cur = acts.Idle; cur?.play();
     }, undefined, () => {});
   }
@@ -160,7 +160,7 @@ export function createGuide(scene, free = () => true) {
   function show(i) {
     const S = STOPS[i]; $('.gt').textContent = S.title; $('.gx').textContent = S.text;
     $('.gn').textContent = `${i + 1} / ${STOPS.length}`; $('.gp').disabled = i === 0;
-    $('.gnx').textContent = i === STOPS.length - 1 ? 'Start again ↺' : 'Next stop ›'; talking = 2.5;
+    $('.gnx').textContent = i === STOPS.length - 1 ? 'Start again ↺' : 'Next stop ›'; talking = 3.6;
   }
   const walkingUI = () => { $('.gnx').textContent = 'Skip walk ›'; $('.gp').disabled = true; };
   function plan(points) {
@@ -172,18 +172,19 @@ export function createGuide(scene, free = () => true) {
     idx = (i + STOPS.length) % STOPS.length;
     const S = STOPS[idx];
     path = plan(idx === 0 ? [S.at] : [...(S.via || []), S.at]);
+    phase = 'free'; spot = null; arriveT = 0;
     touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `On our way to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`; walkingUI();
   }
   // one press = one action: quick double taps are ignored, and while he is walking the button only skips to where he is going
   const once = () => { const n = performance.now(); if (n - lastClick < 600) return false; lastClick = n; return true; };
-  function arrive() { const S = STOPS[idx]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y); path = []; touring = false; show(idx); arriveT = 3; snap = true; }
+  function arrive() { const S = STOPS[idx]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y); path = []; touring = false; show(idx); arriveT = 3; snap = true; phase = 'wide'; spot = null; }
   $('.gnx').onclick = e => { e.stopPropagation(); if (!once()) return; if (touring) arrive(); else go(idx === STOPS.length - 1 ? 0 : idx + 1); };
-  $('.gp').onclick = e => { e.stopPropagation(); if (!once() || touring || idx === 0) return; idx--; const S = STOPS[idx]; path = plan([S.at]); touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`; walkingUI(); };
+  $('.gp').onclick = e => { e.stopPropagation(); if (!once() || touring || idx === 0) return; idx--; const S = STOPS[idx]; phase = 'free'; spot = null; arriveT = 0; path = plan([S.at]); touring = true; $('.gt').textContent = 'Follow me!'; $('.gx').textContent = `Back to ${S.title}.`; $('.gn').textContent = `${idx + 1} / ${STOPS.length}`; walkingUI(); };
   function begin() {
     active = true; document.body.classList.add('tour'); ui.hidden = false; startBtn.hidden = true; me.visible = true; idx = 0; path = []; touring = false;
     const S = STOPS[0]; pos.set(...S.at); me.position.set(pos.x, 0, pos.y);
     if (camRef) { camRef.position.set(S.at[0] - 5.5, 1.7, S.at[1] - 4.5); lookRef(S.at[0], S.at[1]); }
-    show(0); arriveT = 3; snap = true;
+    show(0); arriveT = 3; snap = true; phase = 'wide'; spot = null;
   }
   function end() { active = false; document.body.classList.remove('tour'); touring = false; path = []; ui.hidden = true; me.visible = false; startBtn.hidden = false; if (camRef) { camRef.position.y = 1.7; camRef.fov = 55; camRef.updateProjectionMatrix(); } }
   startBtn.onclick = e => { e.stopPropagation(); begin(); };
@@ -197,13 +198,13 @@ export function createGuide(scene, free = () => true) {
     get touring() { return active && touring; },
     get active() { return active; },
     cancel() { touring = false; path = []; show(idx); },
-    userMoved() { if (!active) return; if (touring) { touring = false; path = []; show(idx); } arriveT = 0; if (camRef && (camRef.fov !== 55 || camRef.position.y !== 1.7)) { camRef.fov = 55; camRef.updateProjectionMatrix(); camRef.position.y = 1.7; } },
+    userMoved() { if (!active) return; if (touring) { touring = false; path = []; show(idx); } arriveT = 0; phase = 'free'; spot = null; if (camRef && (camRef.fov !== 55 || camRef.position.y !== 1.7)) { camRef.fov = 55; camRef.updateProjectionMatrix(); camRef.position.y = 1.7; } },
     update(dt, cam, setLook, t, free = () => true) {
       if (!active) return;
       const U = me.userData; let moving = false;
       if (touring && path.length) {
         const tgt = path[0], dx = tgt[0] - pos.x, dz = tgt[1] - pos.y, d = Math.hypot(dx, dz), step = 4.6 * dt;
-        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); arriveT = 3; } }
+        if (d <= step) { pos.set(tgt[0], tgt[1]); path.shift(); if (!path.length) { touring = false; show(idx); arriveT = 3; phase = 'wide'; spot = null; } }
         else { pos.x += dx / d * step; pos.y += dz / d * step; me.rotation.y = Math.atan2(dx, dz); moving = true; }
         me.position.set(pos.x, 0, pos.y);
         // the camera follows a few metres behind, looking past the guide
@@ -216,19 +217,38 @@ export function createGuide(scene, free = () => true) {
         // at a stop: turn to face you, point at the building now and then
         // while explaining he turns so his left arm (about 46° off his facing in the clip) points straight at the building
         const S = STOPS[idx], toCam = Math.atan2(cam.position.x - pos.x, cam.position.z - pos.y);
-        const P = S.point || S.look, want = model && talking > 0 && P ? Math.atan2(P[0] - pos.x, P[1] - pos.y) - 0.81 : toCam;
-        if (arriveT > 0 && P) {                                   // frame him with the building behind: step round to his back, look past him at it
-          arriveT -= dt; const dx = P[0] - pos.x, dz = P[1] - pos.y, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-          // a wide shot: stand well back behind him and a little to the side, slightly raised, with a wider lens,
-          // so the whole building he is talking about is in the picture and he stands small in front of it
-          let cx = null, cz = null;
-          const sees = (x, z) => { for (let i = 1; i < 12; i++) if (!free(x + (pos.x - x) * i / 12, z + (pos.y - z) * i / 12)) return false; return true; };
-          const tall = cam.aspect < 1, far = tall ? 1.3 : 1;
-          for (const [b0, sdw] of [[11, -3], [11, 3], [9, -2.5], [9, 2.5], [7, -2], [7, 2], [5, -1.5], [4, 0]]) { const b = b0 * far; { const x = pos.x - ux * b - uz * sdw, z = pos.y - uz * b + ux * sdw; if (free(x, z) && sees(x, z)) { cx = x; cz = z; break; } } }
+        const P = S.point || S.look, want = model && talking > 0 && P ? Math.atan2(P[0] - pos.x, P[1] - pos.y) - 0.81 : (phase === 'close' && spot ? Math.atan2(spot[0] - pos.x, spot[1] - pos.y) : toCam);
+        const tall = cam.aspect < 1;
+        const sees = (x, z) => { for (let i = 1; i < 12; i++) if (!free(x + (pos.x - x) * i / 12, z + (pos.y - z) * i / 12)) return false; return true; };
+        if (arriveT > 0 && P && talking <= 0) { phase = 'close'; spot = null; arriveT = 0; }
+        if (arriveT > 0 && P) {
+          // 1) while he explains: a wide three-quarter shot from his front-left, so you see his face, his arm and the
+          //    whole building he points at; the spot is picked once on arrival so the camera does not wander
+          const dx = P[0] - pos.x, dz = P[1] - pos.y, d = Math.hypot(dx, dz) || 1, tb = Math.atan2(dx, dz);
+          if (!spot) {
+            const tries = tall ? [[-2.3, 9], [-2.5, 8], [-2.1, 8], [-2.7, 7], [-2.3, 6], [-1.9, 6], [-2.6, 5], [-2.2, 4]] : [[-2.0, 7], [-2.2, 7], [-1.8, 6.5], [-2.4, 6], [-2.0, 5], [-2.6, 5], [-1.7, 4.5], [-2.2, 4]];
+            const mx = pos.x + dx / d * Math.min(d, 18) * 0.35, mz = pos.y + dz / d * Math.min(d, 18) * 0.35;
+            const line = (x, z, X, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.5); for (let i = 1; i < n; i++) if (!free(x + (X - x) * i / n, z + (Z - z) * i / n)) return false; return true; };
+            for (const [ang, D] of tries) { const x = pos.x + Math.sin(tb + ang) * D, z = pos.y + Math.cos(tb + ang) * D; if (free(x, z) && sees(x, z) && line(x, z, mx, mz)) { spot = [x, z]; break; } }
+            if (!spot) for (const [bk, sdw] of [[9, -2.5], [7, -2], [5, -1.5], [4, 0]]) { const x = pos.x - dx / d * bk - dz / d * sdw, z = pos.y - dz / d * bk + dx / d * sdw; if (free(x, z) && sees(x, z)) { spot = [x, z]; break; } }
+            if (!spot) spot = [cam.position.x, cam.position.z];
+          }
           const k = snap ? 1 : Math.min(1, dt * 1.6); snap = false;
-          if (cx !== null) { cam.position.x += (cx - cam.position.x) * k; cam.position.z += (cz - cam.position.z) * k; }
-          cam.position.y += (2.6 - cam.position.y) * k; cam.fov += ((tall ? 84 : 68) - cam.fov) * k; cam.updateProjectionMatrix();
-          setLook(pos.x + ux * Math.min(d, 18) * 0.7, pos.y + uz * Math.min(d, 18) * 0.7, k, -0.03);
+          cam.position.x += (spot[0] - cam.position.x) * k; cam.position.z += (spot[1] - cam.position.z) * k;
+          cam.position.y += (2.4 - cam.position.y) * k; cam.fov += ((tall ? 84 : 68) - cam.fov) * k; cam.updateProjectionMatrix();
+          // look between him and the building
+          const m = Math.min(d, 18) * 0.35; setLook(pos.x + dx / d * m, pos.y + dz / d * m, k, tall ? -0.13 : -0.07);
+        } else if (phase === 'close') {
+          // 2) when he has finished: the camera moves in on him, at face height, so you can see his features
+          if (!spot) {
+            const cb = Math.atan2(cam.position.x - pos.x, cam.position.z - pos.y);
+            for (const [db, D] of [[0, tall ? 3.0 : 2.6], [0.4, 2.6], [-0.4, 2.6], [0.8, 2.3], [-0.8, 2.3], [0, 1.9]]) { const x = pos.x + Math.sin(cb + db) * D, z = pos.y + Math.cos(cb + db) * D; if (free(x, z, 0.3) && sees(x, z)) { spot = [x, z]; break; } }
+            if (!spot) spot = [cam.position.x, cam.position.z];
+          }
+          const k = Math.min(1, dt * 1.4);
+          cam.position.x += (spot[0] - cam.position.x) * k; cam.position.z += (spot[1] - cam.position.z) * k;
+          cam.position.y += (1.5 - cam.position.y) * k; cam.fov += ((tall ? 58 : 42) - cam.fov) * k; cam.updateProjectionMatrix();
+          setLook(pos.x, pos.y, k, tall ? -0.12 : -0.04);
         }
         let dr = want - me.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); me.rotation.y += dr * Math.min(1, dt * 3);
         if (!touring && talking > 0) talking -= dt * 0.6;
@@ -254,7 +274,15 @@ export function createGuide(scene, free = () => true) {
           B.upper_armL?.rotateX(w * 0.35); B.upper_armR?.rotateX(-w * 0.35);
         }
         wasMoving = moving;
+        // he turns his head towards the camera (as far as a neck goes) while he points at the building
+        if (B.head && B.neck) {
+          B.head.quaternion.copy(base.head); B.neck.quaternion.copy(base.neck);
+          if (!moving) { let ha = Math.atan2(cam.position.x - pos.x, cam.position.z - pos.y) - me.rotation.y; ha = Math.atan2(Math.sin(ha), Math.cos(ha)); ha = Math.max(-1.0, Math.min(1.0, ha));
+            headTurn += (ha - headTurn) * Math.min(1, dt * 4); } else headTurn *= Math.max(0, 1 - dt * 4);
+          B.neck.rotateY(headTurn * 0.4); B.head.rotateY(headTurn * 0.6);
+        }
       }
+      { const tg = me.getObjectByName('tag'); if (tg) tg.material.opacity += ((phase === 'close' ? 0 : 1) - tg.material.opacity) * Math.min(1, dt * 4); }
       me.children.forEach(o => { if (o.type === 'Mesh' && o.geometry.type === 'RingGeometry') o.material.opacity = 0.35 + 0.3 * Math.sin(t * 3); });
       me.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.025 : 0; U.head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 1.5) * 0.04;
     },
